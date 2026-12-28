@@ -30,6 +30,8 @@ Só o Nubank foi testado com arquivos reais (OFX, CSV e PDF do extrato; CSV da f
 
 Limites de hoje: uma conta e um cartão por banco; PDF digitalizado (só imagem) não é lido.
 
+No dashboard, estão prontas as páginas Visão Geral, Receitas e Despesas. As outras aparecem no menu como em construção.
+
 ## Idioma, país e moeda
 
 Na primeira conversa você escolhe português do Brasil, português de Portugal, inglês, espanhol ou francês. Fora do português do Brasil, escolhe também se só a tela fica nesse idioma ou se os arquivos também: pastas, colunas, categorias e as descrições delas. A tela pode mudar depois ("mudar idioma"); os arquivos, não. As sugestões do mês também saem no idioma da tela.
