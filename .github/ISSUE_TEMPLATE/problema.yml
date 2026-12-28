@@ -1,0 +1,24 @@
+name: Problema ou sugestão
+description: Erro no plugin ou no dashboard, ou uma ideia
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Esta página é pública.** Não envie dados reais. Falha de segurança: use **Security > Report a vulnerability**.
+  - type: textarea
+    id: descricao
+    attributes: { label: "O que aconteceu, ou qual é a ideia" }
+    validations: { required: true }
+  - type: textarea
+    id: repetir
+    attributes: { label: Como repetir }
+  - type: input
+    id: ambiente
+    attributes: { label: Versão do plugin e sistema operacional }
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Privacidade
+      options:
+        - label: Conferi que não há nome, documento, conta nem valor real aqui.
+          required: true

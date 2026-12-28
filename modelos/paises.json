@@ -1,0 +1,364 @@
+{
+ "neutro": {
+  "tirar": {
+   "subcategorias": ["IPTU e taxas da casa", "IPVA e licenciamento", "Consignado", "Limite do cartão convertido em saldo", "PLR", "Saque do FGTS", "Dividendos e JCP", "Rendimentos de FII e Fiagro", "Aposentadoria e pensão do INSS"],
+   "movimentacoes": ["Pix para terceiros", "Pix de terceiros", "Ajuste do Open Finance"],
+   "tipos_investimento": ["Tesouro Selic", "LCI", "CDB pós-fixado", "Tesouro IPCA+", "Tesouro Prefixado", "Tesouro RendA+", "Tesouro Educa+", "CDB prefixado", "CDB IPCA+", "RDB", "LC", "LCA", "LCD", "LIG", "LF", "Debênture", "Debênture incentivada", "CRI", "CRA", "BDR", "Units", "FII de tijolo", "FII de papel", "Fiagro", "PGBL", "VGBL", "FIDC", "ETF internacional na B3", "COE"]
+  },
+  "mudar": {
+   "categorias": {
+    "Moradia": {"descricao": "Custos de morar: aluguel, condomínio, imposto do imóvel, contas da casa (luz, água, gás, internet e celular), manutenção, móveis e serviços domésticos."},
+    "Dívidas": {"descricao": "Parcelas e encargos de empréstimos, financiamentos, cartão e conta no negativo. O pagamento da fatura do cartão não entra aqui."},
+    "Transporte": {"descricao": "Deslocamento do dia a dia (combustível, transporte público e apps) e os custos do veículo: manutenção, imposto, seguro, estacionamento e pedágio."},
+    "Salário e Trabalho": {"descricao": "O que você recebe como empregado: salário, horas extras, comissões, férias, participação nos lucros e bônus."},
+    "Autônomo e PJ": {"descricao": "Rendimentos do seu trabalho por conta própria: contratos mensais, projetos, consultorias e serviços avulsos."},
+    "Entradas Extraordinárias": {"descricao": "Entradas pontuais, que não se repetem: rescisão, prêmios, venda de bens e reembolsos. Ficam fora da régua 50/30/20."},
+    "Rendimentos de Investimentos": {"descricao": "Proventos e juros que caem na sua conta: dividendos, rendimentos de fundos imobiliários, juros de renda fixa e poupança."},
+    "Benefícios": {"descricao": "Aposentadoria pública, benefícios do governo ou de previdência privada, e bolsas de estudo."}
+   },
+   "classes_investimento": {
+    "Renda Fixa": {"descricao": "Aplicações com regra de rendimento definida: poupança, depósitos a prazo e títulos públicos ou de empresas."},
+    "Renda Variável": {"descricao": "Ativos da bolsa cujo preço oscila todo dia: ações, ETFs de ações e fundos imobiliários."},
+    "Previdência": {"descricao": "Planos para a aposentadoria e o longo prazo."},
+    "Fundos": {"descricao": "Fundos de investimento administrados por um gestor: monetário, renda fixa, multimercado, ações e cambial."},
+    "Exterior": {"descricao": "Investimentos em outros países ou em outra moeda: ações, ETFs e fundos."},
+    "Outros": {"descricao": "Investimentos que não se encaixam nas outras classes, como imóvel para alugar e empréstimo entre pessoas."}
+   },
+   "grupos": {
+    "Transferências": {"descricao_grupo": "Dinheiro que só muda de lugar entre contas, corretora e carteira, e transferências que ainda precisam ser classificadas."}
+   },
+   "movimentacoes": {
+    "Contribuição para previdência": {"efeito": "Entra no patrimônio e na meta de aposentadoria."}
+   },
+   "subcategorias": {
+    "Apps de transporte e táxi": {"descricao": "Aplicativos de corrida e táxi."},
+    "Transporte público": {"descricao": "Ônibus, metrô, trem e passe mensal."},
+    "Papelaria": {"descricao": "Material escolar e de escritório."},
+    "Compras online": {"descricao": "Compras em lojas e marketplaces da internet quando não dá para saber o que foi comprado."},
+    "Juros e rotativo do cartão": {"descricao": "Juros e encargos do saldo do cartão que não foi pago. O pagamento da fatura não é despesa."},
+    "Impostos parcelados": {"descricao": "Parcelas de impostos em atraso."},
+    "Imposto de renda a pagar": {"descricao": "Imposto a pagar na declaração e outros tributos pessoais."},
+    "Documentos e cartório": {"descricao": "Passaporte, identidade, carteira de motorista e taxas públicas."},
+    "Salário": {"descricao": "Salário líquido do mês."},
+    "13º salário": {"descricao": "Salário extra pago uma vez por ano."},
+    "Férias": {"descricao": "Pagamento de férias."},
+    "Contrato PJ mensal": {"descricao": "Valor fixo de contrato com empresa."},
+    "Rescisão e indenizações": {"descricao": "Pagamentos de fim de contrato e indenizações de seguro."},
+    "Rendimento da poupança": {"descricao": "Juros creditados na conta poupança."},
+    "Benefício de previdência privada": {"descricao": "Renda mensal de um plano de previdência. Resgate do saldo não é renda."}
+   },
+   "tipos_investimento": {
+    "Poupança": {"indexador": "Taxa variável", "tributacao": "Conforme as regras do país", "garantia": "Conforme o país", "descricao": "Conta de poupança com juros, que pode ser movimentada a qualquer momento."},
+    "Ações": {"liquidez_tipica": "D+1 a D+2", "tributacao": "Conforme as regras do país", "garantia": "Sem garantia", "descricao": "Participação em empresas listadas na bolsa."},
+    "ETF de ações": {"liquidez_tipica": "D+1 a D+2", "tributacao": "Conforme as regras do país", "garantia": "Sem garantia", "descricao": "Fundo negociado na bolsa que replica um índice de ações."},
+    "Fundo de renda fixa": {"pode_compor_reserva": "Não", "tributacao": "Conforme as regras do país", "garantia": "Sem garantia", "descricao": "Fundo que investe em títulos de renda fixa."},
+    "ETF de renda fixa": {"liquidez_tipica": "D+1 a D+2", "tributacao": "Conforme as regras do país", "garantia": "Sem garantia"},
+    "Fundo multimercado|Fundo de ações": {"tributacao": "Conforme as regras do país", "garantia": "Sem garantia"},
+    "Fundo cambial": {"tributacao": "Conforme as regras do país", "garantia": "Sem garantia", "descricao": "Fundo que acompanha uma moeda estrangeira."},
+    "Ações no exterior|ETFs e fundos no exterior": {"tributacao": "Conforme as regras do país"},
+    "Criptoativos|Ouro": {"tributacao": "Conforme as regras do país"},
+    "Empréstimo entre pessoas": {"tributacao": "Conforme as regras do país", "garantia": "Sem garantia"}
+   }
+  },
+  "por": {
+   "subcategorias": [
+    {"tipo": "despesa", "categoria": "Moradia", "subcategoria": "Imposto do imóvel e taxas da casa", "segmento": "Essenciais", "periodicidade": "Sazonal", "custo_essencial": "sim", "descricao": "Imposto anual do imóvel, taxa de lixo e encargos obrigatórios da casa."},
+    {"tipo": "despesa", "categoria": "Transporte", "subcategoria": "Imposto e inspeção do veículo", "segmento": "Necessários", "periodicidade": "Sazonal", "custo_essencial": "nao", "descricao": "Imposto do veículo, registro e inspeção obrigatória."},
+    {"tipo": "despesa", "categoria": "Dívidas", "subcategoria": "Empréstimo estudantil", "segmento": "Dívidas", "periodicidade": "Fixa", "custo_essencial": "nao", "descricao": "Parcela do empréstimo usado para pagar os estudos."},
+    {"tipo": "receita", "categoria": "Salário e Trabalho", "subcategoria": "Participação nos lucros", "periodicidade": "Sazonal", "tipo_renda": "Ativa", "entra_receita_prevista": "Se houver política", "entra_regua_50_30_20": "Não", "renda_passiva": "Não", "descricao": "Parte do lucro da empresa paga aos empregados."},
+    {"tipo": "receita", "categoria": "Rendimentos de Investimentos", "subcategoria": "Dividendos", "periodicidade": "Variável", "tipo_renda": "Passiva", "entra_receita_prevista": "Se recorrente", "entra_regua_50_30_20": "Sim", "renda_passiva": "Sim", "descricao": "Lucros de empresas e fundos creditados em conta."},
+    {"tipo": "receita", "categoria": "Rendimentos de Investimentos", "subcategoria": "Rendimentos de fundos imobiliários", "periodicidade": "Variável", "tipo_renda": "Passiva", "entra_receita_prevista": "Se recorrente", "entra_regua_50_30_20": "Sim", "renda_passiva": "Sim", "descricao": "Renda distribuída por fundos e empresas de imóveis."},
+    {"tipo": "receita", "categoria": "Benefícios", "subcategoria": "Aposentadoria e pensão pública", "periodicidade": "Fixa", "tipo_renda": "Benefício", "entra_receita_prevista": "Sim", "entra_regua_50_30_20": "Sim", "renda_passiva": "Não", "descricao": "Aposentadoria, pensão por morte e outros benefícios da previdência pública."}
+   ],
+   "movimentacoes": [
+    {"grupo": "Transferências", "movimentacao": "Transferência para terceiros", "tratamento": "A classificar", "efeito": "Pode ser despesa, empréstimo, ajuda ou reembolso. Vai para Para Classificar.", "bloqueada": "nao"},
+    {"grupo": "Transferências", "movimentacao": "Transferência de terceiros", "tratamento": "A classificar", "efeito": "Pode ser receita, empréstimo, reembolso ou doação. Vai para Para Classificar.", "bloqueada": "nao"}
+   ],
+   "tipos_investimento": [
+    {"classe": "Renda Fixa", "tipo": "Depósito a prazo", "indexador": "Prefixado", "liquidez_tipica": "No vencimento", "risco": "Baixo", "pode_compor_reserva": "Não", "tributacao": "Conforme as regras do país", "garantia": "Conforme o país", "descricao": "Dinheiro guardado no banco por um prazo combinado, com juros definidos na contratação."},
+    {"classe": "Renda Fixa", "tipo": "Título público", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Baixo a médio", "pode_compor_reserva": "Não", "tributacao": "Conforme as regras do país", "garantia": "Governo do país", "descricao": "Empréstimo ao governo. Se vendido antes do vencimento, o preço pode subir ou cair."},
+    {"classe": "Renda Fixa", "tipo": "Título de empresa", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Alto", "pode_compor_reserva": "Não", "tributacao": "Conforme as regras do país", "garantia": "Sem garantia", "descricao": "Empréstimo a uma empresa. Paga mais, com mais risco de crédito."},
+    {"classe": "Renda Variável", "tipo": "Fundo imobiliário", "indexador": "Renda variável · imóveis", "liquidez_tipica": "D+1 a D+2", "risco": "Alto", "pode_compor_reserva": "Não", "tributacao": "Conforme as regras do país", "garantia": "Sem garantia", "descricao": "Fundo ou empresa que investe em imóveis e distribui a renda."},
+    {"classe": "Previdência", "tipo": "Plano de previdência", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Conforme as regras do país", "garantia": "Conforme o plano", "descricao": "Plano de longo prazo para a aposentadoria, do emprego ou contratado por você."},
+    {"classe": "Fundos", "tipo": "Fundo monetário", "indexador": "Taxa variável", "liquidez_tipica": "D+0 ou D+1", "risco": "Baixo", "pode_compor_reserva": "Sim", "tributacao": "Conforme as regras do país", "garantia": "Sem garantia", "descricao": "Fundo de aplicações de curto prazo, com pouca oscilação."}
+   ],
+   "regras": [
+    ["Uber Eats", "Alimentação", "Delivery", 6],
+    ["Uber", "Transporte", "Apps de transporte e táxi", 5],
+    ["Burger King", "Alimentação", "Restaurantes, bares e cafés", 2],
+    ["McDonald", "Alimentação", "Restaurantes, bares e cafés", 2],
+    ["Starbucks", "Alimentação", "Restaurantes, bares e cafés", 2],
+    ["Netflix", "Lazer e Entretenimento", "Streaming e música", 5],
+    ["Spotify", "Lazer e Entretenimento", "Streaming e música", 5],
+    ["Amazon Prime", "Lazer e Entretenimento", "Streaming e música", 5],
+    ["Youtube", "Lazer e Entretenimento", "Streaming e música", 5],
+    ["Disney Plus", "Lazer e Entretenimento", "Streaming e música", 5],
+    ["Google One", "Lazer e Entretenimento", "Apps, nuvem e planos premium", 5],
+    ["Anthropic", "Lazer e Entretenimento", "Apps, nuvem e planos premium", 5],
+    ["Openai", "Lazer e Entretenimento", "Apps, nuvem e planos premium", 5],
+    ["Microsoft", "Lazer e Entretenimento", "Apps, nuvem e planos premium", 5],
+    ["Airbnb", "Viagens", "Viagens e hospedagens", 5],
+    ["Booking.com", "Viagens", "Viagens e hospedagens", 5],
+    ["Udemy", "Educação", "Cursos Complementares", 5]
+   ]
+  }
+ },
+ "PT": {
+  "tirar": {
+   "subcategorias": ["Imposto do imóvel e taxas da casa", "Imposto e inspeção do veículo"],
+   "tipos_investimento": ["Título público"]
+  },
+  "mudar": {
+   "subcategorias": {
+    "13º salário": {"descricao": "Subsídio de Natal, pago de uma vez ou em duodécimos."},
+    "Férias": {"descricao": "Subsídio de férias, pago além do salário do mês."},
+    "Imposto de renda a pagar": {"descricao": "IRS da declaração anual e pagamentos por conta."}
+   },
+   "tipos_investimento": {
+    "Poupança|Depósito a prazo": {"tributacao": "Retenção na fonte; pode ser somado aos outros rendimentos no IRS", "garantia": "Fundo de Garantia de Depósitos"},
+    "Título de empresa": {"tributacao": "Retenção na fonte; pode ser somado aos outros rendimentos no IRS"},
+    "Ações|ETF de ações|Fundo imobiliário|Fundo de renda fixa|ETF de renda fixa|Fundo multimercado|Fundo de ações|Fundo cambial|Fundo monetário|Ações no exterior|ETFs e fundos no exterior": {"tributacao": "Ganhos e dividendos tributados no IRS"}
+   }
+  },
+  "por": {
+   "subcategorias": [
+    {"tipo": "despesa", "categoria": "Moradia", "subcategoria": "IMI e taxas da casa", "segmento": "Essenciais", "periodicidade": "Sazonal", "custo_essencial": "sim", "descricao": "IMI, taxa de resíduos e encargos obrigatórios do imóvel."},
+    {"tipo": "despesa", "categoria": "Transporte", "subcategoria": "IUC e inspeção", "segmento": "Necessários", "periodicidade": "Sazonal", "custo_essencial": "nao", "descricao": "Imposto Único de Circulação e inspeção periódica obrigatória."},
+    {"tipo": "despesa", "categoria": "Impostos e Taxas", "subcategoria": "Segurança Social de independente", "segmento": "Necessários", "periodicidade": "Fixa", "custo_essencial": "nao", "descricao": "Contribuição de quem passa recibos verdes."},
+    {"tipo": "receita", "categoria": "Salário e Trabalho", "subcategoria": "Subsídio de refeição", "periodicidade": "Fixa", "tipo_renda": "Ativa", "entra_receita_prevista": "Sim", "entra_regua_50_30_20": "Sim", "renda_passiva": "Não", "descricao": "Valor de refeição pago com o salário ou em cartão."},
+    {"tipo": "receita", "categoria": "Benefícios", "subcategoria": "Abono de família", "periodicidade": "Fixa", "tipo_renda": "Benefício", "entra_receita_prevista": "Sim", "entra_regua_50_30_20": "Sim", "renda_passiva": "Não", "descricao": "Apoio da Segurança Social por filho ou dependente."}
+   ],
+   "tipos_investimento": [
+    {"classe": "Renda Fixa", "tipo": "Certificados de Aforro", "indexador": "Taxa variável", "liquidez_tipica": "Após a carência", "risco": "Baixo", "pode_compor_reserva": "Sim", "tributacao": "Retenção na fonte; pode ser somado aos outros rendimentos no IRS", "garantia": "Estado português", "descricao": "Título de poupança do Estado, com juros que acompanham a taxa de mercado. Pode ser resgatado depois dos primeiros meses."},
+    {"classe": "Renda Fixa", "tipo": "Certificados do Tesouro", "indexador": "Prefixado", "liquidez_tipica": "Após a carência", "risco": "Baixo", "pode_compor_reserva": "Não", "tributacao": "Retenção na fonte; pode ser somado aos outros rendimentos no IRS", "garantia": "Estado português", "descricao": "Título de poupança do Estado para prazos mais longos, com taxas definidas na subscrição."},
+    {"classe": "Renda Fixa", "tipo": "Obrigações do Tesouro", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Médio", "pode_compor_reserva": "Não", "tributacao": "Retenção na fonte; pode ser somado aos outros rendimentos no IRS", "garantia": "Estado português", "descricao": "Empréstimo ao governo. Se vendido antes do vencimento, o preço pode subir ou cair."},
+    {"classe": "Previdência", "tipo": "PPR", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Dedução na entrada e imposto menor no resgate, dentro das condições legais", "garantia": "Conforme o plano", "descricao": "Plano Poupança Reforma. Resgatar fora das condições legais obriga a devolver o benefício fiscal, com penalização."}
+   ],
+   "regras": [
+    ["Continente", "Alimentação", "Supermercado e Açougue", 5],
+    ["Pingo Doce", "Alimentação", "Supermercado e Açougue", 5],
+    ["Mercadona", "Alimentação", "Supermercado e Açougue", 5],
+    ["Lidl", "Alimentação", "Supermercado e Açougue", 5],
+    ["Auchan", "Alimentação", "Supermercado e Açougue", 5],
+    ["Intermarche", "Alimentação", "Supermercado e Açougue", 5],
+    ["Glovo", "Alimentação", "Delivery", 3],
+    ["Galp", "Transporte", "Combustível", 5],
+    ["Via Verde", "Transporte", "Estacionamento e pedágio", 5],
+    ["Comboios de Portugal", "Transporte", "Transporte público", 5],
+    ["Farmacia", "Saúde", "Farmácia", 5],
+    ["Leroy Merlin", "Moradia", "Móveis e utilidades do lar", 5]
+   ]
+  }
+ },
+ "ES": {
+  "tirar": {
+   "subcategorias": ["Imposto do imóvel e taxas da casa", "Imposto e inspeção do veículo", "13º salário"],
+   "tipos_investimento": ["Título público"]
+  },
+  "mudar": {
+   "subcategorias": {
+    "Imposto de renda a pagar": {"descricao": "IRPF da declaração anual e pagamentos fracionados de quem trabalha por conta própria."}
+   },
+   "tipos_investimento": {
+    "Poupança|Depósito a prazo": {"tributacao": "Entra na base da poupança do IRPF", "garantia": "Fondo de Garantía de Depósitos"},
+    "Título de empresa|Ações|ETF de ações|Fundo imobiliário|ETF de renda fixa|Ações no exterior|ETFs e fundos no exterior": {"tributacao": "Entra na base da poupança do IRPF"},
+    "Fundo de renda fixa|Fundo multimercado|Fundo de ações|Fundo cambial|Fundo monetário": {"tributacao": "Base da poupança do IRPF; trocar de fundo por traspaso não paga na hora"},
+    "Plano de previdência": {"tributacao": "Aporte reduz a base do IRPF, com limite; resgate tributado como salário"}
+   }
+  },
+  "por": {
+   "subcategorias": [
+    {"tipo": "despesa", "categoria": "Moradia", "subcategoria": "IBI e taxas da casa", "segmento": "Essenciais", "periodicidade": "Sazonal", "custo_essencial": "sim", "descricao": "IBI, taxa de lixo e encargos obrigatórios do imóvel."},
+    {"tipo": "despesa", "categoria": "Transporte", "subcategoria": "Imposto de circulação e ITV", "segmento": "Necessários", "periodicidade": "Sazonal", "custo_essencial": "nao", "descricao": "Imposto municipal do veículo (IVTM) e inspeção técnica (ITV)."},
+    {"tipo": "despesa", "categoria": "Impostos e Taxas", "subcategoria": "Cuota de autónomos", "segmento": "Necessários", "periodicidade": "Fixa", "custo_essencial": "nao", "descricao": "Contribuição mensal à Seguridad Social de quem trabalha por conta própria."},
+    {"tipo": "receita", "categoria": "Salário e Trabalho", "subcategoria": "Pagas extra", "periodicidade": "Sazonal", "tipo_renda": "Ativa", "entra_receita_prevista": "Sim, à parte", "entra_regua_50_30_20": "Não", "renda_passiva": "Não", "descricao": "Pagamentos extras do ano, em geral no verão e no Natal."}
+   ],
+   "tipos_investimento": [
+    {"classe": "Renda Fixa", "tipo": "Letras del Tesoro", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Baixo", "pode_compor_reserva": "Não", "tributacao": "Base da poupança do IRPF, sem retenção", "garantia": "Estado espanhol", "descricao": "Título público de curto prazo, vendido com desconto: o ganho é a diferença até o vencimento."},
+    {"classe": "Renda Fixa", "tipo": "Bonos y Obligaciones del Estado", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Médio", "pode_compor_reserva": "Não", "tributacao": "Entra na base da poupança do IRPF", "garantia": "Estado espanhol", "descricao": "Empréstimo ao governo. Se vendido antes do vencimento, o preço pode subir ou cair."},
+    {"classe": "Previdência", "tipo": "PIAS", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Rendimento isento se virar renda vitalícia, dentro das condições legais", "garantia": "Conforme o plano", "descricao": "Seguro de poupança de longo prazo, pensado para virar renda vitalícia."}
+   ],
+   "regras": [
+    ["Mercadona", "Alimentação", "Supermercado e Açougue", 5],
+    ["Carrefour", "Alimentação", "Supermercado e Açougue", 5],
+    ["Lidl", "Alimentação", "Supermercado e Açougue", 5],
+    ["Alcampo", "Alimentação", "Supermercado e Açougue", 5],
+    ["Eroski", "Alimentação", "Supermercado e Açougue", 5],
+    ["Glovo", "Alimentação", "Delivery", 3],
+    ["Just Eat", "Alimentação", "Delivery", 3],
+    ["Repsol", "Transporte", "Combustível", 5],
+    ["Cabify", "Transporte", "Apps de transporte e táxi", 5],
+    ["Renfe", "Transporte", "Transporte público", 5],
+    ["Farmacia", "Saúde", "Farmácia", 5],
+    ["Leroy Merlin", "Moradia", "Móveis e utilidades do lar", 5]
+   ]
+  }
+ },
+ "FR": {
+  "tirar": {
+   "subcategorias": ["Imposto do imóvel e taxas da casa", "Imposto e inspeção do veículo", "Participação nos lucros"],
+   "tipos_investimento": ["Plano de previdência"]
+  },
+  "mudar": {
+   "subcategorias": {
+    "Plano de saúde": {"descricao": "Mutuelle: complemento do seguro de saúde público."},
+    "13º salário": {"descricao": "Mês extra de salário, quando previsto no contrato ou na convenção."},
+    "Seguro-desemprego": {"descricao": "Auxílio pago pela France Travail."}
+   },
+   "tipos_investimento": {
+    "Poupança|Depósito a prazo": {"tributacao": "Imposto fixo (PFU) ou tabela do imposto de renda, à escolha", "garantia": "FGDR"},
+    "Título público|Título de empresa|Ações|ETF de ações|Fundo imobiliário|Fundo de renda fixa|ETF de renda fixa|Fundo multimercado|Fundo de ações|Fundo cambial|Fundo monetário|Ações no exterior|ETFs e fundos no exterior": {"tributacao": "Imposto fixo (PFU) ou tabela do imposto de renda, à escolha"}
+   }
+  },
+  "por": {
+   "subcategorias": [
+    {"tipo": "despesa", "categoria": "Moradia", "subcategoria": "Taxe foncière e taxas da casa", "segmento": "Essenciais", "periodicidade": "Sazonal", "custo_essencial": "sim", "descricao": "Taxe foncière, coleta de lixo e taxe d'habitation de segunda residência."},
+    {"tipo": "despesa", "categoria": "Transporte", "subcategoria": "Carte grise e contrôle technique", "segmento": "Necessários", "periodicidade": "Sazonal", "custo_essencial": "nao", "descricao": "Registro do veículo e inspeção técnica obrigatória."},
+    {"tipo": "despesa", "categoria": "Impostos e Taxas", "subcategoria": "Contribuições à URSSAF", "segmento": "Necessários", "periodicidade": "Variável", "custo_essencial": "nao", "descricao": "Contribuições sociais de quem trabalha por conta própria."},
+    {"tipo": "receita", "categoria": "Salário e Trabalho", "subcategoria": "Intéressement e participation", "periodicidade": "Sazonal", "tipo_renda": "Ativa", "entra_receita_prevista": "Se houver política", "entra_regua_50_30_20": "Não", "renda_passiva": "Não", "descricao": "Bônus de resultado e parte do lucro pagos pela empresa."},
+    {"tipo": "receita", "categoria": "Benefícios", "subcategoria": "Auxílios da CAF", "periodicidade": "Fixa", "tipo_renda": "Benefício", "entra_receita_prevista": "Sim", "entra_regua_50_30_20": "Sim", "renda_passiva": "Não", "descricao": "Allocations familiales, APL e outros auxílios da CAF."}
+   ],
+   "tipos_investimento": [
+    {"classe": "Renda Fixa", "tipo": "Livret A", "indexador": "Taxa variável", "liquidez_tipica": "Diária", "risco": "Baixo", "pode_compor_reserva": "Sim", "tributacao": "Isento", "garantia": "Estado francês", "descricao": "Poupança regulada, com taxa definida pelo Estado e limite de depósito."},
+    {"classe": "Renda Fixa", "tipo": "LDDS", "indexador": "Taxa variável", "liquidez_tipica": "Diária", "risco": "Baixo", "pode_compor_reserva": "Sim", "tributacao": "Isento", "garantia": "Estado francês", "descricao": "Poupança regulada com a mesma taxa do Livret A e limite de depósito menor."},
+    {"classe": "Renda Fixa", "tipo": "LEP", "indexador": "Taxa variável", "liquidez_tipica": "Diária", "risco": "Baixo", "pode_compor_reserva": "Sim", "tributacao": "Isento", "garantia": "Estado francês", "descricao": "Poupança regulada para quem tem renda até um limite, com taxa maior que a do Livret A."},
+    {"classe": "Renda Fixa", "tipo": "PEL", "indexador": "Prefixado", "liquidez_tipica": "Conforme o plano", "risco": "Baixo", "pode_compor_reserva": "Não", "tributacao": "Conforme a data de abertura", "garantia": "FGDR", "descricao": "Plano de poupança para a casa própria, com taxa definida na abertura."},
+    {"classe": "Renda Fixa", "tipo": "Assurance vie em fonds euros", "indexador": "Taxa variável", "liquidez_tipica": "Conforme contrato", "risco": "Baixo", "pode_compor_reserva": "Não", "tributacao": "Imposto menor depois de alguns anos de contrato", "garantia": "FGAP", "descricao": "Parte da assurance vie com capital garantido pela seguradora."},
+    {"classe": "Renda Variável", "tipo": "Ações e ETFs no PEA", "indexador": "Renda variável", "liquidez_tipica": "D+1 a D+2", "risco": "Alto", "pode_compor_reserva": "Não", "tributacao": "Ganho isento de imposto de renda após o prazo legal; contribuições sociais continuam", "garantia": "Sem garantia", "descricao": "Conta para ações e fundos europeus com benefício fiscal. Retirar antes do prazo pode tirar o benefício."},
+    {"classe": "Renda Variável", "tipo": "SCPI", "indexador": "Renda variável · imóveis", "liquidez_tipica": "Baixa (venda das cotas)", "risco": "Médio a alto", "pode_compor_reserva": "Não", "tributacao": "Aluguel tributável · ganho de capital na venda", "garantia": "Sem garantia", "descricao": "Cotas de uma sociedade que compra imóveis e distribui os aluguéis."},
+    {"classe": "Previdência", "tipo": "PER", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Aporte pode reduzir a renda tributável, com limite; saída tributada", "garantia": "Conforme o plano", "descricao": "Plano para a aposentadoria. Em regra, o dinheiro fica preso até lá, com exceções."},
+    {"classe": "Fundos", "tipo": "Assurance vie em unités de compte", "indexador": "Conforme a carteira", "liquidez_tipica": "Conforme contrato", "risco": "Médio a alto", "pode_compor_reserva": "Não", "tributacao": "Imposto menor depois de alguns anos de contrato", "garantia": "Sem garantia", "descricao": "Parte da assurance vie aplicada em fundos e ações, sem capital garantido."}
+   ],
+   "regras": [
+    ["Carrefour", "Alimentação", "Supermercado e Açougue", 5],
+    ["Leclerc", "Alimentação", "Supermercado e Açougue", 5],
+    ["Intermarche", "Alimentação", "Supermercado e Açougue", 5],
+    ["Auchan", "Alimentação", "Supermercado e Açougue", 5],
+    ["Monoprix", "Alimentação", "Supermercado e Açougue", 5],
+    ["Franprix", "Alimentação", "Supermercado e Açougue", 5],
+    ["Lidl", "Alimentação", "Supermercado e Açougue", 5],
+    ["Boulangerie", "Alimentação", "Padaria", 5],
+    ["Deliveroo", "Alimentação", "Delivery", 3],
+    ["SNCF", "Transporte", "Transporte público", 5],
+    ["RATP", "Transporte", "Transporte público", 5],
+    ["Vinci Autoroutes", "Transporte", "Estacionamento e pedágio", 5],
+    ["Pharmacie", "Saúde", "Farmácia", 5],
+    ["Leroy Merlin", "Moradia", "Móveis e utilidades do lar", 5]
+   ]
+  }
+ },
+ "GB": {
+  "tirar": {
+   "subcategorias": ["Imposto do imóvel e taxas da casa", "Imposto e inspeção do veículo", "13º salário", "Aposentadoria e pensão pública"],
+   "tipos_investimento": ["Título público", "Plano de previdência"]
+  },
+  "mudar": {
+   "subcategorias": {
+    "Condomínio": {"descricao": "Ground rent e service charge. Obras e cobranças extras vão em Reparos e manutenção."},
+    "Imposto de renda a pagar": {"descricao": "Self Assessment, inclusive o National Insurance de quem trabalha por conta própria."},
+    "Empréstimo estudantil": {"descricao": "Pagamento do empréstimo estudantil feito por fora. O desconto em folha já sai do salário líquido."},
+    "Auxílios do governo": {"descricao": "Universal Credit e outros auxílios."}
+   },
+   "tipos_investimento": {
+    "Poupança|Depósito a prazo": {"tributacao": "Juros tributáveis acima da faixa isenta", "garantia": "FSCS"},
+    "Título de empresa": {"tributacao": "Juros tributáveis acima da faixa isenta"},
+    "Ações|ETF de ações|Fundo imobiliário|Fundo de renda fixa|ETF de renda fixa|Fundo multimercado|Fundo de ações|Fundo cambial|Fundo monetário|Ações no exterior|ETFs e fundos no exterior": {"tributacao": "Ganhos e rendimentos tributáveis acima da faixa isenta"}
+   }
+  },
+  "por": {
+   "subcategorias": [
+    {"tipo": "despesa", "categoria": "Moradia", "subcategoria": "Council Tax", "segmento": "Essenciais", "periodicidade": "Fixa", "custo_essencial": "sim", "descricao": "Imposto local da moradia, pago por quem mora nela."},
+    {"tipo": "despesa", "categoria": "Transporte", "subcategoria": "Vehicle tax e MOT", "segmento": "Necessários", "periodicidade": "Sazonal", "custo_essencial": "nao", "descricao": "Imposto do veículo e inspeção anual obrigatória (MOT)."},
+    {"tipo": "despesa", "categoria": "Lazer e Entretenimento", "subcategoria": "TV Licence", "segmento": "Necessários", "periodicidade": "Fixa", "custo_essencial": "nao", "descricao": "Licença obrigatória para ver TV ao vivo ou o BBC iPlayer."},
+    {"tipo": "receita", "categoria": "Benefícios", "subcategoria": "State Pension", "periodicidade": "Fixa", "tipo_renda": "Benefício", "entra_receita_prevista": "Sim", "entra_regua_50_30_20": "Sim", "renda_passiva": "Não", "descricao": "Aposentadoria pública britânica."},
+    {"tipo": "receita", "categoria": "Benefícios", "subcategoria": "Child Benefit", "periodicidade": "Fixa", "tipo_renda": "Benefício", "entra_receita_prevista": "Sim", "entra_regua_50_30_20": "Sim", "renda_passiva": "Não", "descricao": "Auxílio do governo por filho."}
+   ],
+   "tipos_investimento": [
+    {"classe": "Renda Fixa", "tipo": "Cash ISA", "indexador": "Taxa variável", "liquidez_tipica": "Conforme contrato", "risco": "Baixo", "pode_compor_reserva": "Sim, com liquidez diária", "tributacao": "Juros isentos, com limite anual de aporte", "garantia": "FSCS", "descricao": "Poupança com juros isentos de imposto."},
+    {"classe": "Renda Fixa", "tipo": "Premium Bonds", "indexador": "Taxa variável", "liquidez_tipica": "Poucos dias úteis", "risco": "Baixo", "pode_compor_reserva": "Sim", "tributacao": "Prêmios isentos", "garantia": "HM Treasury", "descricao": "Título de poupança do governo (NS&I) que paga prêmios por sorteio, em vez de juros."},
+    {"classe": "Renda Fixa", "tipo": "Gilts", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Médio", "pode_compor_reserva": "Não", "tributacao": "Juros tributáveis; ganho de capital isento", "garantia": "HM Treasury", "descricao": "Empréstimo ao governo. Se vendido antes do vencimento, o preço pode subir ou cair."},
+    {"classe": "Renda Variável", "tipo": "Stocks and Shares ISA", "indexador": "Conforme a carteira", "liquidez_tipica": "D+1 a D+2", "risco": "Alto", "pode_compor_reserva": "Não", "tributacao": "Ganhos e dividendos isentos, com limite anual de aporte", "garantia": "Sem garantia", "descricao": "Conta para ações, ETFs e fundos sem imposto sobre o ganho."},
+    {"classe": "Previdência", "tipo": "Workplace pension", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Alívio de imposto na entrada; saque tributável, com parte isenta", "garantia": "Conforme o plano", "descricao": "Previdência do emprego, com contribuição sua e do empregador."},
+    {"classe": "Previdência", "tipo": "SIPP", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Alívio de imposto na entrada; saque tributável, com parte isenta", "garantia": "Conforme o plano", "descricao": "Previdência que você abre e administra, escolhendo os investimentos."},
+    {"classe": "Previdência", "tipo": "Lifetime ISA", "indexador": "Conforme a carteira", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Ganho isento e bônus do governo; saque fora das regras tem penalidade", "garantia": "Conforme o plano", "descricao": "Conta para a primeira casa ou para depois dos 60 anos."}
+   ],
+   "regras": [
+    ["Tesco Stores", "Alimentação", "Supermercado e Açougue", 5],
+    ["Sainsbury", "Alimentação", "Supermercado e Açougue", 5],
+    ["Asda", "Alimentação", "Supermercado e Açougue", 5],
+    ["Morrisons", "Alimentação", "Supermercado e Açougue", 5],
+    ["Waitrose", "Alimentação", "Supermercado e Açougue", 5],
+    ["Lidl", "Alimentação", "Supermercado e Açougue", 5],
+    ["Greggs", "Alimentação", "Restaurantes, bares e cafés", 2],
+    ["Deliveroo", "Alimentação", "Delivery", 3],
+    ["Just Eat", "Alimentação", "Delivery", 3],
+    ["TfL Travel", "Transporte", "Transporte público", 5],
+    ["Trainline", "Transporte", "Transporte público", 5],
+    ["British Gas", "Moradia", "Gás", 5],
+    ["Thames Water", "Moradia", "Água e esgoto", 5],
+    ["Council Tax", "Moradia", "Council Tax", 5],
+    ["TV Licence", "Lazer e Entretenimento", "TV Licence", 5],
+    ["PureGym", "Saúde", "Academia e esportes", 5]
+   ]
+  }
+ },
+ "US": {
+  "tirar": {
+   "subcategorias": ["13º salário", "Aposentadoria e pensão pública"],
+   "tipos_investimento": ["Depósito a prazo", "Título público", "Plano de previdência"]
+  },
+  "mudar": {
+   "subcategorias": {
+    "Condomínio": {"descricao": "HOA ou condomínio. Obras e cobranças extras vão em Reparos e manutenção."},
+    "Imposto do imóvel e taxas da casa": {"descricao": "Property tax, coleta de lixo e encargos obrigatórios da casa."},
+    "Imposto e inspeção do veículo": {"descricao": "Registro, placa e inspeção, conforme o estado."},
+    "Imposto de renda a pagar": {"descricao": "Imposto federal e estadual, inclusive os pagamentos trimestrais estimados."},
+    "Plano de saúde": {"descricao": "Mensalidade do seguro de saúde, inclusive Medicare."},
+    "Consultas e exames": {"descricao": "Consultas, exames, copay e franquia pagos por você."}
+   },
+   "tipos_investimento": {
+    "Poupança": {"tributacao": "Juros tributados como renda comum", "garantia": "FDIC ou NCUA"},
+    "Título de empresa": {"tributacao": "Juros tributados como renda comum"},
+    "Ações|ETF de ações|Fundo imobiliário|Fundo de renda fixa|ETF de renda fixa|Fundo multimercado|Fundo de ações|Fundo cambial|Fundo monetário|Ações no exterior|ETFs e fundos no exterior": {"tributacao": "Ganho tributado conforme o tempo de posse; rendimentos no ano em que são pagos"}
+   }
+  },
+  "por": {
+   "subcategorias": [
+    {"tipo": "receita", "categoria": "Salário e Trabalho", "subcategoria": "RSU e ações da empresa", "periodicidade": "Sazonal", "tipo_renda": "Ativa", "entra_receita_prevista": "Se houver política", "entra_regua_50_30_20": "Não", "renda_passiva": "Não", "descricao": "Ações recebidas como parte do pagamento, quando o dinheiro da venda cai na conta."},
+    {"tipo": "receita", "categoria": "Benefícios", "subcategoria": "Social Security", "periodicidade": "Fixa", "tipo_renda": "Benefício", "entra_receita_prevista": "Sim", "entra_regua_50_30_20": "Sim", "renda_passiva": "Não", "descricao": "Aposentadoria, invalidez e pensão da Social Security."}
+   ],
+   "tipos_investimento": [
+    {"classe": "Renda Fixa", "tipo": "CD", "indexador": "Prefixado", "liquidez_tipica": "No vencimento", "risco": "Baixo", "pode_compor_reserva": "Não", "tributacao": "Juros tributados como renda comum", "garantia": "FDIC ou NCUA", "descricao": "Certificate of deposit: depósito com prazo e juros definidos. Sacar antes costuma ter multa."},
+    {"classe": "Renda Fixa", "tipo": "Treasury bills", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Baixo", "pode_compor_reserva": "Não", "tributacao": "Imposto federal; isento de imposto estadual e local", "garantia": "Governo dos EUA", "descricao": "Título público de até um ano, vendido com desconto."},
+    {"classe": "Renda Fixa", "tipo": "Treasury notes e bonds", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Médio", "pode_compor_reserva": "Não", "tributacao": "Imposto federal; isento de imposto estadual e local", "garantia": "Governo dos EUA", "descricao": "Título público de prazo maior, com juros a cada seis meses."},
+    {"classe": "Renda Fixa", "tipo": "TIPS", "indexador": "Inflação + taxa", "liquidez_tipica": "Mercado secundário", "risco": "Médio", "pode_compor_reserva": "Não", "tributacao": "Imposto federal; isento de imposto estadual e local", "garantia": "Governo dos EUA", "descricao": "Título público corrigido pela inflação."},
+    {"classe": "Renda Fixa", "tipo": "I bonds", "indexador": "Inflação + taxa", "liquidez_tipica": "Após a carência", "risco": "Baixo", "pode_compor_reserva": "Não", "tributacao": "Imposto federal; isento de imposto estadual e local", "garantia": "Governo dos EUA", "descricao": "Título de poupança do governo que combina taxa fixa e inflação. Só pode ser resgatado depois de um ano."},
+    {"classe": "Renda Fixa", "tipo": "Municipal bonds", "indexador": "Prefixado", "liquidez_tipica": "Mercado secundário", "risco": "Médio", "pode_compor_reserva": "Não", "tributacao": "Em geral, isento de imposto federal", "garantia": "Sem garantia", "descricao": "Empréstimo a estados, cidades e órgãos locais."},
+    {"classe": "Previdência", "tipo": "401(k)", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Tradicional: imposto no saque. Roth: imposto na entrada", "garantia": "Conforme o plano", "descricao": "Plano de aposentadoria do emprego, muitas vezes com contrapartida do empregador."},
+    {"classe": "Previdência", "tipo": "IRA tradicional", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Contribuição pode ser dedutível; imposto no saque", "garantia": "Conforme o plano", "descricao": "Conta de aposentadoria que você abre por conta própria."},
+    {"classe": "Previdência", "tipo": "Roth IRA", "indexador": "Conforme os fundos", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Contribuição já tributada; saque isento, dentro das regras", "garantia": "Conforme o plano", "descricao": "Conta de aposentadoria com limite de renda para contribuir."},
+    {"classe": "Outros", "tipo": "HSA", "indexador": "Conforme a carteira", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Sem imposto na entrada, no ganho e no saque para saúde", "garantia": "Conforme o plano", "descricao": "Conta para gastos de saúde de quem tem plano com franquia alta."},
+    {"classe": "Outros", "tipo": "Plano 529", "indexador": "Conforme a carteira", "liquidez_tipica": "Conforme o plano", "risco": "Conforme o plano", "pode_compor_reserva": "Não", "tributacao": "Ganho isento se usado em educação, dentro das regras", "garantia": "Conforme o plano", "descricao": "Conta para pagar estudos."}
+   ],
+   "regras": [
+    ["Walmart", "Alimentação", "Supermercado e Açougue", 5],
+    ["Kroger", "Alimentação", "Supermercado e Açougue", 5],
+    ["Trader Joe", "Alimentação", "Supermercado e Açougue", 5],
+    ["Whole Foods", "Alimentação", "Supermercado e Açougue", 5],
+    ["Safeway", "Alimentação", "Supermercado e Açougue", 5],
+    ["Publix", "Alimentação", "Supermercado e Açougue", 5],
+    ["Costco Whse", "Alimentação", "Supermercado e Açougue", 5],
+    ["Doordash", "Alimentação", "Delivery", 3],
+    ["Grubhub", "Alimentação", "Delivery", 3],
+    ["Chipotle", "Alimentação", "Restaurantes, bares e cafés", 2],
+    ["Lyft", "Transporte", "Apps de transporte e táxi", 5],
+    ["Chevron", "Transporte", "Combustível", 5],
+    ["Exxon", "Transporte", "Combustível", 5],
+    ["CVS/PH", "Saúde", "Farmácia", 5],
+    ["Walgreens", "Saúde", "Farmácia", 5],
+    ["Chewy", "Pets", "Ração e higiene", 5],
+    ["Payment Thank You", "Cartões", "Pagamento da fatura", 10]
+   ]
+  }
+ }
+}

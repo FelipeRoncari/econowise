@@ -1,0 +1,8 @@
+classe,cor,bloqueada,descricao
+Renda Fixa,#4c1d95,sim,"Títulos com regra de rendimento definida na compra: Tesouro Direto, poupança, CDB, LCI, LCA, debêntures, CRI e CRA."
+Renda Variável,#7c3aed,sim,"Ativos da bolsa cujo preço oscila todo dia: ações, ETFs de ações, BDRs, units, FIIs e Fiagros."
+Previdência,#c4b5fd,sim,"Planos de previdência privada (PGBL e VGBL), para a aposentadoria e o longo prazo."
+Fundos,#5b21b6,sim,"Fundos de investimento administrados por um gestor: renda fixa, multimercado, ações, cambial, FIDC e ETFs de renda fixa."
+Exterior,#ddd6fe,sim,"Investimentos em outros países ou atrelados ao dólar: ações, ETFs e fundos no exterior, e ETFs internacionais na B3."
+Cripto e Ouro,#ede9fe,sim,"Criptoativos, como bitcoin e ether, e ouro em qualquer forma: físico, ativo financeiro, ETF ou fundo."
+Outros,#f5f3ff,sim,"Investimentos que não se encaixam nas outras classes: COE, imóvel para alugar e empréstimo entre pessoas."

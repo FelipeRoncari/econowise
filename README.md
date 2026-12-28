@@ -1,0 +1,86 @@
+# EconoWise
+
+Suas finanças organizadas numa conversa com o Claude Code. Você baixa os extratos e as faturas do banco; o EconoWise importa, classifica com a sua ajuda e mostra tudo num dashboard.
+
+> Versão 0.1, em teste. Confira sempre os totais com o app do seu banco. Não é aconselhamento financeiro.
+
+## Instalar
+
+Precisa do [Claude Code](https://code.claude.com/docs) e do [uv](https://docs.astral.sh/uv/). Para o dashboard, também de [Node.js](https://nodejs.org) e [pnpm](https://pnpm.io).
+
+```
+/plugin marketplace add FelipeRoncari/econowise
+/plugin install econowise@econowise
+```
+
+Depois, escreva: **"configurar o econowise"**.
+
+**Atualizações:** abra `/plugin`, entre em *Marketplaces*, escolha `econowise` e ligue a atualização automática. Ela vem desligada.
+
+## O que lê
+
+| Formato | Extrato | Fatura |
+|---|---|---|
+| OFX | sim | sim |
+| CSV, TXT, XLSX, XLS | sim, se as colunas forem reconhecidas | sim, se as colunas forem reconhecidas |
+| XML (camt.053) | sim | não testado |
+| PDF | experimental | experimental |
+
+Só o Nubank foi testado com arquivos reais (OFX, CSV e PDF do extrato; CSV da fatura). Nos outros bancos o EconoWise mostra uma prévia para você conferir. Quando não tem certeza, ele para e pergunta. Veja [docs/bancos.md](docs/bancos.md).
+
+Limites de hoje: uma conta e um cartão por banco; PDF digitalizado (só imagem) não é lido.
+
+## Idioma, país e moeda
+
+Na primeira conversa você escolhe português do Brasil, português de Portugal, inglês, espanhol ou francês. Fora do português do Brasil, escolhe também se só a tela fica nesse idioma ou se os arquivos também: pastas, colunas, categorias e as descrições delas. A tela pode mudar depois ("mudar idioma"); os arquivos, não. As sugestões do mês também saem no idioma da tela.
+
+O país define as subcategorias, os impostos e os tipos de investimento. Brasil, Portugal, Espanha, França, Reino Unido e Estados Unidos têm lista própria; nos outros você começa com itens neutros, e o EconoWise pergunta o que falta. O país não muda depois, mas dá para criar e tirar itens a qualquer momento.
+
+A moeda é uma só e nada é convertido. Arquivo em outra moeda não entra sem você saber. Seus investimentos são comparados ao CDI (real), à €STR (euro), à SOFR (dólar), à SONIA (libra) ou, em outra moeda, à taxa que você informar. Detalhes e fontes em [docs/paises.md](docs/paises.md).
+
+**Em teste:** os textos em inglês, espanhol, francês e português de Portugal e as listas de impostos de fora do Brasil ainda não foram revisados por pessoas de cada país. Achou um erro? Abra uma issue.
+
+Ainda não há cotação de ações e fundos nem leitores próprios de bancos de fora do Brasil. O que as listas dizem sobre imposto é um resumo: confira a regra do ano.
+
+## Seus dados
+
+- Ficam em `~/EconoWise`, no seu computador, numa pasta chamada `dados` (ou `data`, `datos`, `donnees`, conforme o idioma dos arquivos). Para mudar, defina a variável `ECONOWISE_DADOS`.
+- Atualizar ou remover o plugin não apaga essa pasta. Faça backup dela.
+- O EconoWise não tem servidor. Mas **o que o Claude lê na conversa, como nomes, descrições e valores, é enviado à Anthropic** para ser processado, conforme a sua conta.
+- **CPF completo vira `•••`** em tudo que o EconoWise grava ou mostra. O mesmo vale para o NIF em Portugal, DNI e NIE na Espanha, número de segurança social na França, National Insurance no Reino Unido e SSN nos Estados Unidos. Nos outros países, o documento aparece. O arquivo original do banco fica como veio, e o Claude só o abre com esses números escondidos. Agência e conta de quem recebeu ou enviou continuam aparecendo.
+- As taxas e a inflação vêm de bancos centrais e institutos de estatística. Nenhum dado seu é enviado nessa consulta.
+
+Mais em [PRIVACY.md](PRIVACY.md).
+
+## Sugestões da IA
+
+Peça **"gerar sugestões do mês"**. O programa calcula os fatos do último mês completo e o Claude escolhe 10 para explicar: o que aconteceu, quanto pesa, o que fazer e quais lançamentos provam. Valor que não está nos fatos e conselho genérico são recusados. Responda útil, já fiz ou não serve: o que não serve não volta, e as próximas se ajustam às suas respostas.
+
+## Você decide
+
+O EconoWise para e pergunta antes de copiar, trocar ou classificar. O [mapa das perguntas](docs/perguntas.md) mostra todas, quando aparecem e para onde cada resposta leva.
+
+Em duas situações o próprio Claude Code pede a sua autorização na tela: copiar um arquivo que só passou por prévia e apagar ou trocar arquivos da sua pasta de dados. O plugin também recusa editar os originais, ler um original sem esconder os documentos e escrever a senha do PDF na conversa. É uma segunda barreira, que lê o texto do comando e não pega todos os casos: mantenha o backup.
+
+## Como funciona
+
+Diagramas em [docs/mapa.md](docs/mapa.md).
+
+## Seu banco não funcionou?
+
+Abra uma issue com o nome do banco, o formato e **só o cabeçalho** do arquivo. Nunca publique um extrato real. Falha de segurança: siga o [SECURITY.md](SECURITY.md).
+
+## Desenvolver
+
+```
+cd extracao && uv sync && uv run pytest
+cd extracao && uv run python gates.py desenhar   # depois de mudar gates.json
+cd dashboard && pnpm install && pnpm lint && pnpm test
+claude plugin validate .
+```
+
+## Licença e marcas
+
+[MIT](LICENSE). O programa é entregue como está, sem garantia.
+
+O EconoWise é um projeto independente, sem vínculo com a Anthropic, o Nubank ou qualquer outro banco ou empresa citada. Nomes e marcas são dos seus donos e aparecem só para dizer com o que o plugin funciona.

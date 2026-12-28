@@ -1,0 +1,113 @@
+contem,valor,tipo,categoria,subcategoria,prioridade,criada_em,observacao
+Pagamento de fatura,,movimentacao,Cartões,Pagamento da fatura,10,2026-12-27,Regra inicial
+Pagamento recebido,,movimentacao,Cartões,Pagamento da fatura,10,2026-12-27,Regra inicial
+Valor adicionado na conta por cartão de crédito,,movimentacao,Transferências,Entre contas próprias,10,2026-12-27,Regra inicial
+Parcelamento de Fatura,,movimentacao,Cartões,Parcelamento da fatura,20,2026-12-27,Regra inicial
+Encerramento de dívida,,movimentacao,Cartões,Parcelamento da fatura,20,2026-12-27,Regra inicial
+Estorno de juros da dívida encerrada,,movimentacao,Cartões,Parcelamento da fatura,20,2026-12-27,Regra inicial
+Renegociação de pendências,,movimentacao,Dívidas,Renegociação ou portabilidade,20,2026-12-27,Regra inicial
+Depósito de empréstimo,,movimentacao,Dívidas,Empréstimo recebido,10,2026-12-27,Regra inicial
+Estorno de,,movimentacao,Cartões,Estorno no cartão,9,2026-12-27,Regra inicial
+Reembolso recebido pelo Pix,,movimentacao,Ajustes,Reembolso de despesa,10,2026-12-27,Regra inicial
+Aplicação RDB,,movimentacao,Futuro · Aportes,Aporte em investimentos,10,2026-12-27,Regra inicial
+Resgate RDB,,movimentacao,Investimentos,Resgate,10,2026-12-27,Regra inicial
+iFood,,despesa,Alimentação,Delivery,3,2026-12-27,Regra inicial
+Ifd*,,despesa,Alimentação,Delivery,3,2026-12-27,Regra inicial
+99 FOOD,,despesa,Alimentação,Delivery,5,2026-12-27,Regra inicial
+99food,,despesa,Alimentação,Delivery,3,2026-12-27,Regra inicial
+Rappi,,despesa,Alimentação,Delivery,3,2026-12-27,Regra inicial
+Zé Delivery,,despesa,Alimentação,Delivery,5,2026-12-27,Regra inicial
+IOF de,,despesa,Impostos e Taxas,Tarifas bancárias,2,2026-12-27,Regra inicial
+Uber,,despesa,Transporte,Apps de transporte e táxi,5,2026-12-27,Regra inicial
+99 TECNOLOGIA,,despesa,Transporte,Apps de transporte e táxi,5,2026-12-27,Regra inicial
+99app,,despesa,Transporte,Apps de transporte e táxi,5,2026-12-27,Regra inicial
+99 Ride,,despesa,Transporte,Apps de transporte e táxi,5,2026-12-27,Regra inicial
+Indigo,,despesa,Transporte,Estacionamento e pedágio,5,2026-12-27,Regra inicial
+Estapar,,despesa,Transporte,Estacionamento e pedágio,5,2026-12-27,Regra inicial
+Sem Parar,,despesa,Transporte,Estacionamento e pedágio,5,2026-12-27,Regra inicial
+Veloe,,despesa,Transporte,Estacionamento e pedágio,5,2026-12-27,Regra inicial
+ConectCar,,despesa,Transporte,Estacionamento e pedágio,5,2026-12-27,Regra inicial
+Ecovias,,despesa,Transporte,Estacionamento e pedágio,5,2026-12-27,Regra inicial
+Auto Posto,,despesa,Transporte,Combustível,5,2026-12-27,Regra inicial
+Ipiranga,,despesa,Transporte,Combustível,5,2026-12-27,Regra inicial
+Shell Box,,despesa,Transporte,Combustível,5,2026-12-27,Regra inicial
+Autopass,,despesa,Transporte,Transporte público,5,2026-12-27,Regra inicial
+Top Sp,,despesa,Transporte,Transporte público,5,2026-12-27,Regra inicial
+Centro Automotivo,,despesa,Transporte,Manutenção do veículo,5,2026-12-27,Regra inicial
+Drogaria,,despesa,Saúde,Farmácia,5,2026-12-27,Regra inicial
+Drogasil,,despesa,Saúde,Farmácia,5,2026-12-27,Regra inicial
+Droga Raia,,despesa,Saúde,Farmácia,5,2026-12-27,Regra inicial
+Pague Menos,,despesa,Saúde,Farmácia,5,2026-12-27,Regra inicial
+RD SAUDE,,despesa,Saúde,Farmácia,5,2026-12-27,Regra inicial
+Farmacia,,despesa,Saúde,Farmácia,5,2026-12-27,Regra inicial
+Wellhub,,despesa,Saúde,Academia e esportes,5,2026-12-27,Regra inicial
+Gympass,,despesa,Saúde,Academia e esportes,5,2026-12-27,Regra inicial
+Totalpass,,despesa,Saúde,Academia e esportes,5,2026-12-27,Regra inicial
+Smart Fit,,despesa,Saúde,Academia e esportes,5,2026-12-27,Regra inicial
+Smartfit,,despesa,Saúde,Academia e esportes,5,2026-12-27,Regra inicial
+Carrefour,,despesa,Alimentação,Supermercado e Açougue,5,2026-12-27,Regra inicial
+Assai,,despesa,Alimentação,Supermercado e Açougue,5,2026-12-27,Regra inicial
+Atacadao,,despesa,Alimentação,Supermercado e Açougue,5,2026-12-27,Regra inicial
+Pao de Acucar,,despesa,Alimentação,Supermercado e Açougue,5,2026-12-27,Regra inicial
+Supermercado,,despesa,Alimentação,Supermercado e Açougue,5,2026-12-27,Regra inicial
+Atacadista,,despesa,Alimentação,Supermercado e Açougue,5,2026-12-27,Regra inicial
+Swift,,despesa,Alimentação,Supermercado e Açougue,5,2026-12-27,Regra inicial
+Oxxo,,despesa,Alimentação,Supermercado e Açougue,5,2026-12-27,Regra inicial
+Hortifruti,,despesa,Alimentação,Feira e Hortifruti,5,2026-12-27,Regra inicial
+Sacolao,,despesa,Alimentação,Feira e Hortifruti,5,2026-12-27,Regra inicial
+Padaria,,despesa,Alimentação,Padaria,5,2026-12-27,Regra inicial
+Panificadora,,despesa,Alimentação,Padaria,5,2026-12-27,Regra inicial
+Restaurante,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Pizzaria,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Lanchonete,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Churrascaria,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Burger King,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Mc Donalds,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Arcos Dourados,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Outback,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Subway,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Starbucks,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Cacau Show,,despesa,Alimentação,"Restaurantes, bares e cafés",2,2026-12-27,Regra inicial
+Enel,,despesa,Moradia,Energia elétrica,5,2026-12-27,Regra inicial
+Cemig,,despesa,Moradia,Energia elétrica,5,2026-12-27,Regra inicial
+Copel,,despesa,Moradia,Energia elétrica,5,2026-12-27,Regra inicial
+Light Servicos,,despesa,Moradia,Energia elétrica,5,2026-12-27,Regra inicial
+Comgas,,despesa,Moradia,Gás,5,2026-12-27,Regra inicial
+Sabesp,,despesa,Moradia,Água e esgoto,5,2026-12-27,Regra inicial
+Copasa,,despesa,Moradia,Água e esgoto,5,2026-12-27,Regra inicial
+Sanepar,,despesa,Moradia,Água e esgoto,5,2026-12-27,Regra inicial
+Leroy Merlin,,despesa,Moradia,Móveis e utilidades do lar,5,2026-12-27,Regra inicial
+Tok Stok,,despesa,Moradia,Móveis e utilidades do lar,5,2026-12-27,Regra inicial
+Netflix,,despesa,Lazer e Entretenimento,Streaming e música,5,2026-12-27,Regra inicial
+Spotify,,despesa,Lazer e Entretenimento,Streaming e música,5,2026-12-27,Regra inicial
+Amazon Prime,,despesa,Lazer e Entretenimento,Streaming e música,5,2026-12-27,Regra inicial
+Amazonprimebr,,despesa,Lazer e Entretenimento,Streaming e música,5,2026-12-27,Regra inicial
+Youtube,,despesa,Lazer e Entretenimento,Streaming e música,5,2026-12-27,Regra inicial
+Disney Plus,,despesa,Lazer e Entretenimento,Streaming e música,5,2026-12-27,Regra inicial
+Globoplay,,despesa,Lazer e Entretenimento,Streaming e música,5,2026-12-27,Regra inicial
+Crunchyroll,,despesa,Lazer e Entretenimento,Streaming e música,5,2026-12-27,Regra inicial
+Google One,,despesa,Lazer e Entretenimento,"Apps, nuvem e planos premium",5,2026-12-27,Regra inicial
+Anthropic,,despesa,Lazer e Entretenimento,"Apps, nuvem e planos premium",5,2026-12-27,Regra inicial
+Openai,,despesa,Lazer e Entretenimento,"Apps, nuvem e planos premium",5,2026-12-27,Regra inicial
+Microsoft,,despesa,Lazer e Entretenimento,"Apps, nuvem e planos premium",5,2026-12-27,Regra inicial
+Cinemark,,despesa,Lazer e Entretenimento,Passeios e eventos,5,2026-12-27,Regra inicial
+Cinepolis,,despesa,Lazer e Entretenimento,Passeios e eventos,5,2026-12-27,Regra inicial
+Ingresso,,despesa,Lazer e Entretenimento,Passeios e eventos,5,2026-12-27,Regra inicial
+Renner,,despesa,Vestuário,Roupas e calçados,5,2026-12-27,Regra inicial
+Riachuelo,,despesa,Vestuário,Roupas e calçados,5,2026-12-27,Regra inicial
+C&A,,despesa,Vestuário,Roupas e calçados,5,2026-12-27,Regra inicial
+Centauro,,despesa,Vestuário,Roupas e calçados,5,2026-12-27,Regra inicial
+Hering,,despesa,Vestuário,Roupas e calçados,5,2026-12-27,Regra inicial
+Petz,,despesa,Pets,Ração e higiene,5,2026-12-27,Regra inicial
+Cobasi,,despesa,Pets,Ração e higiene,5,2026-12-27,Regra inicial
+Pet Shop,,despesa,Pets,Ração e higiene,5,2026-12-27,Regra inicial
+Petshop,,despesa,Pets,Ração e higiene,5,2026-12-27,Regra inicial
+Mercadolivre,,despesa,Outros,Compras online,5,2026-12-27,Regra inicial
+Magalu,,despesa,Outros,Compras online,5,2026-12-27,Regra inicial
+Magazine Luiza,,despesa,Outros,Compras online,5,2026-12-27,Regra inicial
+Shopee,,despesa,Outros,Compras online,5,2026-12-27,Regra inicial
+Shpp,,despesa,Outros,Compras online,5,2026-12-27,Regra inicial
+Americanas,,despesa,Outros,Compras online,5,2026-12-27,Regra inicial
+Udemy,,despesa,Educação,Cursos Complementares,5,2026-12-27,Regra inicial
+Alura,,despesa,Educação,Cursos Complementares,5,2026-12-27,Regra inicial
+Hotmart,,despesa,Educação,Cursos Complementares,5,2026-12-27,Regra inicial

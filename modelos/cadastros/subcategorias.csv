@@ -1,0 +1,112 @@
+tipo,categoria,subcategoria,segmento,periodicidade,custo_essencial,tipo_renda,entra_receita_prevista,entra_regua_50_30_20,renda_passiva,tratamento_ir,bloqueada,descricao
+despesa,Alimentação,Supermercado e Açougue,Essenciais,Fixa,sim,,,,,,nao,"Compras do mês no mercado e no açougue: alimentos, carnes e itens básicos."
+despesa,Alimentação,Delivery,Supérfluos,Variável,nao,,,,,,nao,Pedidos por aplicativo por conveniência ou lazer.
+despesa,Alimentação,"Restaurantes, bares e cafés",Supérfluos,Variável,nao,,,,,,nao,Refeições e saídas por lazer.
+despesa,Alimentação,Padaria,Essenciais,Fixa,nao,,,,,,nao,"Pão, café da manhã e compras pequenas na padaria."
+despesa,Alimentação,Feira e Hortifruti,Essenciais,Fixa,sim,,,,,,nao,"Frutas, verduras e legumes da feira ou do hortifruti."
+despesa,Alimentação,Refeições na rotina,Necessários,Fixa,nao,,,,,,nao,"Almoço perto do trabalho ou da faculdade, quando não há alternativa."
+despesa,Moradia,Aluguel,Essenciais,Fixa,sim,,,,,,nao,Aluguel da moradia principal.
+despesa,Moradia,Condomínio,Essenciais,Fixa,sim,,,,,,nao,Taxa ordinária. Fundo de obras e chamadas extras vão em Reparos e manutenção.
+despesa,Moradia,Móveis e utilidades do lar,Necessários,Variável,nao,,,,,,nao,"Móveis, eletrodomésticos e utensílios de reposição."
+despesa,Moradia,Energia elétrica,Essenciais,Variável,sim,,,,,,nao,Conta de luz.
+despesa,Moradia,Água e esgoto,Essenciais,Variável,sim,,,,,,nao,Conta de água.
+despesa,Moradia,Gás,Essenciais,Variável,sim,,,,,,nao,Gás encanado ou botijão.
+despesa,Moradia,Internet Residência,Essenciais,Fixa,sim,,,,,,nao,Internet da casa (fibra ou banda larga).
+despesa,Moradia,Celular,Essenciais,Fixa,sim,,,,,,nao,Plano de telefonia móvel.
+despesa,Moradia,IPTU e taxas da casa,Essenciais,Sazonal,sim,,,,,,nao,"IPTU, taxa de lixo e encargos obrigatórios do imóvel."
+despesa,Moradia,Reparos e manutenção,Necessários,Variável,nao,,,,,,nao,"Pequenos consertos, manutenção preventiva e chamadas extras do condomínio."
+despesa,Moradia,Diarista e serviços domésticos,Necessários,Fixa,nao,,,,,,nao,"Diarista, faxina e serviços contratados para a casa."
+despesa,Moradia,Seguro residencial,Necessários,Sazonal,nao,,,,,,nao,Seguro do imóvel ou do conteúdo.
+despesa,Dívidas,Financiamento de veículo,Dívidas,Fixa,nao,,,,,,nao,Parcela do financiamento do carro ou da moto.
+despesa,Dívidas,Empréstimo pessoal,Dívidas,Fixa,nao,,,,,,nao,Parcela do empréstimo. Juros e principal ficam separados na página Dívidas.
+despesa,Dívidas,Financiamento Residencial,Dívidas,Fixa,nao,,,,,,nao,Parcela do financiamento do imóvel (casa ou apartamento). Saldo devedor e juros na página Dívidas.
+despesa,Dívidas,Consignado,Dívidas,Fixa,nao,,,,,,nao,Parcela descontada em folha.
+despesa,Dívidas,Juros e rotativo do cartão,Dívidas,Variável,nao,,,,,,nao,"Juros, IOF e encargos do rotativo. O pagamento da fatura não é despesa."
+despesa,Dívidas,Cheque especial,Dívidas,Variável,nao,,,,,,nao,Juros do cheque especial.
+despesa,Dívidas,Acordos e renegociações,Dívidas,Fixa,nao,,,,,,nao,Parcelas de dívidas renegociadas.
+despesa,Dívidas,Juros e multas por atraso,Dívidas,Variável,nao,,,,,,nao,Encargos de contas e dívidas pagas em atraso.
+despesa,Dívidas,Impostos parcelados,Dívidas,Fixa,nao,,,,,,nao,"Parcelas de débitos com a Receita, o estado ou a prefeitura."
+despesa,Dívidas,Limite do cartão convertido em saldo,Dívidas,Variável,nao,,,,,,nao,Limite do cartão de crédito transformado em saldo na conta (cobrado na fatura).
+despesa,Saúde,Farmácia,Essenciais,Variável,sim,,,,,,nao,Remédios e itens de farmácia.
+despesa,Saúde,Consultas e exames,Essenciais,Variável,sim,,,,,,nao,"Consultas, exames e tratamentos pagos à parte."
+despesa,Saúde,Academia e esportes,Necessários,Fixa,nao,,,,,,nao,"Academia, aulas e atividades físicas."
+despesa,Saúde,Plano de saúde,Essenciais,Fixa,sim,,,,,,nao,Mensalidade do plano de saúde.
+despesa,Saúde,Dentista,Essenciais,Variável,sim,,,,,,nao,Tratamentos odontológicos.
+despesa,Saúde,Plano odontológico,Necessários,Fixa,nao,,,,,,nao,Mensalidade do plano odontológico.
+despesa,Transporte,Combustível,Essenciais,Variável,sim,,,,,,nao,Combustível para ir ao trabalho e à rotina. Viagens de lazer vão em Viagens.
+despesa,Transporte,Apps de transporte e táxi,Necessários,Variável,nao,,,,,,nao,"Uber, 99 e táxi."
+despesa,Transporte,Transporte público,Essenciais,Fixa,sim,,,,,,nao,"Ônibus, metrô, trem e bilhete único."
+despesa,Transporte,Manutenção do veículo,Essenciais,Sazonal,sim,,,,,,nao,"Revisão, pneus e consertos do veículo usado na rotina."
+despesa,Transporte,IPVA e licenciamento,Necessários,Sazonal,nao,,,,,,nao,"IPVA, licenciamento e vistorias obrigatórias."
+despesa,Transporte,Seguro do veículo,Necessários,Sazonal,nao,,,,,,nao,Seguro do carro ou da moto.
+despesa,Transporte,Estacionamento e pedágio,Necessários,Variável,nao,,,,,,nao,"Estacionamento, pedágio e lavagem."
+despesa,Transporte,Multas de trânsito,Necessários,Variável,nao,,,,,,nao,"Multas de trânsito, inclusive as cobradas por locadoras."
+despesa,Lazer e Entretenimento,Passeios e eventos,Supérfluos,Variável,nao,,,,,,nao,"Cinema, shows, teatro e eventos."
+despesa,Lazer e Entretenimento,Streaming e música,Supérfluos,Fixa,nao,,,,,,nao,"Vídeo, música e jogos por assinatura."
+despesa,Lazer e Entretenimento,"Apps, nuvem e planos premium",Supérfluos,Fixa,nao,,,,,,nao,"Armazenamento em nuvem, aplicativos e planos premium."
+despesa,Lazer e Entretenimento,Hobbies e jogos,Supérfluos,Variável,nao,,,,,,nao,"Hobbies, jogos e atividades recreativas."
+despesa,Vestuário,Roupas e calçados,Necessários,Variável,nao,,,,,,nao,Roupas e calçados do dia a dia.
+despesa,Vestuário,Acessórios e moda,Supérfluos,Variável,nao,,,,,,nao,Peças e acessórios além do necessário.
+despesa,Viagens,Viagens e hospedagens,Supérfluos,Sazonal,nao,,,,,,nao,"Passagens, hotéis e passeios de férias."
+despesa,Beleza e Cuidados,Estética e cosméticos,Supérfluos,Variável,nao,,,,,,nao,Procedimentos estéticos e cosméticos premium.
+despesa,Educação,Escola e faculdade,Necessários,Fixa,nao,,,,,,nao,"Mensalidade de escola, faculdade ou curso técnico."
+despesa,Educação,Cursos Complementares,Necessários,Variável,nao,,,,,,nao,"Cursos livres, workshops e certificações."
+despesa,Educação,Idiomas,Necessários,Fixa,nao,,,,,,nao,Escola ou aulas de idiomas.
+despesa,Educação,Livros,Necessários,Sazonal,nao,,,,,,nao,"Livros, inclusive digitais e livrarias."
+despesa,Educação,Papelaria,Necessários,Sazonal,nao,,,,,,nao,Material escolar e de escritório: papelaria (ex.: Kalunga).
+despesa,Família,Creche e babá,Essenciais,Fixa,sim,,,,,,nao,Creche ou cuidado indispensável de filhos.
+despesa,Família,Cuidador de dependente,Essenciais,Fixa,sim,,,,,,nao,Cuidador de pessoa idosa ou dependente.
+despesa,Família,Pensão alimentícia,Essenciais,Fixa,sim,,,,,,nao,Pensão paga por acordo ou decisão judicial.
+despesa,Família,Atividades e mesadas para dependentes,Necessários,Variável,nao,,,,,,nao,"Atividades extras, passeios e mesada dos filhos ou dependentes."
+despesa,Higiene e Limpeza,Cabeleireiro e barbearia,Necessários,Variável,nao,,,,,,nao,Corte e cuidados de rotina.
+despesa,Higiene e Limpeza,Higiene pessoal,Essenciais,Variável,sim,,,,,,nao,"Sabonete, xampu, pasta de dente e itens básicos."
+despesa,Higiene e Limpeza,Limpeza da casa,Essenciais,Variável,sim,,,,,,nao,Produtos de limpeza doméstica.
+despesa,Impostos e Taxas,Imposto de renda a pagar,Necessários,Sazonal,nao,,,,,,nao,"IR da declaração, Carnê-Leão e outros tributos pessoais."
+despesa,Impostos e Taxas,Tarifas bancárias,Necessários,Fixa,nao,,,,,,nao,"Pacote de serviços, anuidades e tarifas."
+despesa,Impostos e Taxas,Documentos e cartório,Necessários,Sazonal,nao,,,,,,nao,"Passaporte, RG, CNH, cartório e taxas públicas."
+despesa,Pets,Ração e higiene,Necessários,Variável,nao,,,,,,nao,"Ração, areia, banho e tosa."
+despesa,Pets,Veterinário,Necessários,Variável,nao,,,,,,nao,"Consultas, vacinas e remédios."
+despesa,Pets,Acessórios e serviços pet,Supérfluos,Variável,nao,,,,,,nao,"Brinquedos, roupas, hotel e serviços premium."
+despesa,Presentes e Doações,Presentes e comemorações,Supérfluos,Sazonal,nao,,,,,,nao,"Presentes, festas e datas especiais."
+despesa,Presentes e Doações,Doações,Supérfluos,Variável,nao,,,,,,nao,Doações e contribuições voluntárias.
+despesa,Seguros,Seguro de vida e acidentes,Necessários,Fixa,nao,,,,,,nao,"Seguro de vida, acidentes e proteção pessoal."
+despesa,Trabalho,Ferramentas e equipamentos,Necessários,Variável,nao,,,,,,nao,Equipamentos e materiais para trabalhar.
+despesa,Trabalho,Uniforme e roupa de trabalho,Necessários,Variável,nao,,,,,,nao,Roupa exigida pelo trabalho.
+despesa,Outros,Outras despesas,Necessários,Variável,nao,,,,,,nao,Destino padrão quando uma subcategoria é excluída. Revise de tempos em tempos.
+despesa,Outros,Compras online,Supérfluos,Variável,nao,,,,,,nao,"Compras em marketplaces (Mercado Livre, Amazon, Shopee, AliExpress, Americanas) quando não dá para saber o que foi comprado."
+receita,Salário e Trabalho,Salário,,Fixa,,Ativa,Sim,Sim,Não,Tributável · Rendimentos Tributáveis Recebidos de PJ,nao,Salário líquido do mês (CLT ou estatutário).
+receita,Salário e Trabalho,Horas extras e adicionais,,Variável,,Ativa,Pela média,Sim,Não,Tributável · Rendimentos Tributáveis Recebidos de PJ,nao,"Horas extras, adicional noturno e insalubridade."
+receita,Salário e Trabalho,Comissões,,Variável,,Ativa,Pela média,Sim,Não,Tributável conforme a fonte pagadora,nao,Comissões sobre vendas ou metas.
+receita,Salário e Trabalho,Bônus e gratificações,,Sazonal,,Ativa,Só se previsto em contrato,Não,Não,Em regra tributável; verificar a natureza,nao,"Bônus, prêmios e gratificações."
+receita,Salário e Trabalho,13º salário,,Sazonal,,Ativa,"Sim, à parte",Não,Não,Tributação exclusiva na fonte,nao,Primeira e segunda parcelas do 13º.
+receita,Salário e Trabalho,Férias,,Sazonal,,Ativa,"Sim, quando programadas",Sim,Não,Tributável conforme as verbas do informe,nao,Férias e adicional de 1/3.
+receita,Salário e Trabalho,PLR,,Sazonal,,Ativa,Se houver política,Não,Não,Tributação exclusiva na fonte,nao,Participação nos lucros e resultados.
+receita,Autônomo e PJ,Contrato PJ mensal,,Fixa,,Ativa,Sim,Sim,Não,Tributável · Rendimentos Tributáveis Recebidos de PJ,nao,"Valor fixo de contrato com empresa, já descontados os impostos da PJ."
+receita,Autônomo e PJ,Projetos e consultorias,,Variável,,Ativa,Pela média,Sim,Não,Tributável · Rendimentos Tributáveis Recebidos de PJ,nao,Projetos avulsos e consultorias para empresas.
+receita,Autônomo e PJ,Serviços para pessoas físicas,,Variável,,Ativa,Pela média,Sim,Não,Tributável · Carnê-Leão quando devido,nao,Serviços prestados a pessoas físicas.
+receita,Autônomo e PJ,Trabalhos eventuais,,Variável,,Extraordinária,Não,Sim,Não,Tributável conforme a fonte pagadora,nao,"Diárias, bicos e serviços pontuais."
+receita,Entradas Extraordinárias,Venda de bens usados,,Variável,,Extraordinária,Não,Não,Não,Valor da venda não é renda; ganho de capital à parte,nao,"Venda de objetos, veículo ou imóvel."
+receita,Entradas Extraordinárias,Reembolsos recebidos,,Variável,,Extraordinária,Não,Não,Não,Não é renda,nao,Dinheiro devolvido por gasto seu. O ideal é abater da despesa original.
+receita,Entradas Extraordinárias,Saque do FGTS,,Variável,,Extraordinária,Não,Não,Não,Isento,nao,"Saque-aniversário, rescisão ou compra de imóvel."
+receita,Entradas Extraordinárias,Rescisão e indenizações,,Variável,,Extraordinária,Não,Não,Não,Isenta nas hipóteses legais,nao,"Verbas rescisórias, PDV e indenizações de seguro."
+receita,Entradas Extraordinárias,Prêmios e sorteios,,Variável,,Extraordinária,Não,Não,Não,Tributação exclusiva na fonte,nao,Loterias e sorteios em dinheiro.
+receita,Empresa Própria,Pró-labore,,Fixa,,Ativa,Sim,Sim,Não,Tributável · Rendimentos Tributáveis Recebidos de PJ,nao,Remuneração mensal do sócio.
+receita,Empresa Própria,Lucros distribuídos,,Variável,,Ativa,Se recorrente,Sim,Não,"Pode ser isento, conforme requisitos legais",nao,Lucro formalmente distribuído ao sócio.
+receita,Empresa Própria,Retirada a classificar,,Variável,,Ativa,Não,Não,Não,Indefinido até classificar,nao,Retirada informal ou adiantamento de lucro. Não entra como renda até ser classificada.
+receita,Rendimentos de Investimentos,Dividendos e JCP,,Variável,,Passiva,Se recorrente,Sim,Sim,Dividendos: regra de 2026 · JCP: exclusiva na fonte,nao,Proventos de ações creditados em conta.
+receita,Rendimentos de Investimentos,Rendimentos de FII e Fiagro,,Variável,,Passiva,Se recorrente,Sim,Sim,"Pode ser isento, conforme requisitos legais",nao,Rendimentos mensais distribuídos pelos fundos.
+receita,Rendimentos de Investimentos,Juros de renda fixa,,Variável,,Passiva,Como estimativa,Sim,Sim,CDB e Tesouro: exclusiva na fonte · LCI/LCA: isento,nao,Juros pagos em conta (cupons e vencimentos). O rendimento que fica no título aparece em Investimentos.
+receita,Rendimentos de Investimentos,Rendimento da poupança,,Variável,,Passiva,Como estimativa,Sim,Sim,Isento,nao,Rendimento creditado no aniversário da poupança.
+receita,Rendimentos de Investimentos,Rendimentos do exterior,,Variável,,Passiva,Como estimativa,Sim,Sim,Regime anual da Lei 14.754/2023,nao,Juros e dividendos de aplicações no exterior.
+receita,Aluguéis e Direitos,Aluguel recebido,,Fixa,,Passiva,Sim,Sim,Sim,Tributável · Carnê-Leão se pago por pessoa física,nao,Aluguel líquido de imóvel próprio.
+receita,Aluguéis e Direitos,Arrendamento,,Fixa,,Passiva,Se contratual,Sim,Sim,Tributável conforme a fonte pagadora,nao,"Arrendamento ou cessão de terra, vaga ou equipamento."
+receita,Aluguéis e Direitos,Royalties e direitos autorais,,Variável,,Passiva,Se recorrente,Sim,Sim,Tributável conforme a fonte pagadora,nao,"Royalties, licenças e direitos autorais."
+receita,Benefícios,Aposentadoria e pensão do INSS,,Fixa,,Benefício,Sim,Sim,Não,Em regra tributável; pode haver parcela isenta,nao,"Aposentadoria, pensão por morte e benefícios do INSS."
+receita,Benefícios,Benefício de previdência privada,,Fixa,,Benefício,Sim,Sim,Não,Conforme o regime (progressivo ou regressivo),nao,Renda mensal de PGBL ou VGBL. Resgate do saldo não é renda.
+receita,Benefícios,Seguro-desemprego,,Variável,,Benefício,Durante o período,Sim,Não,Isento,nao,Parcelas do seguro-desemprego.
+receita,Benefícios,Auxílios do governo,,Variável,,Benefício,Se recorrente,Sim,Não,Depende do benefício,nao,Benefícios sociais e auxílios.
+receita,Benefícios,Bolsa de estudo ou pesquisa,,Variável,,Benefício,Sim,Sim,Não,"Pode ser isenta, sem contraprestação de serviço",nao,Bolsas sem contraprestação de serviço.
+receita,Família e Pensão,Pensão alimentícia recebida,,Fixa,,Benefício,Sim,Sim,Não,Isenta,nao,Pensão recebida por acordo ou decisão judicial.
+receita,Família e Pensão,Doações recebidas,,Variável,,Extraordinária,Não,Não,Não,Isenta de IR; pode haver ITCMD,nao,Dinheiro recebido de presente ou doação.
+receita,Família e Pensão,Herança,,Variável,,Extraordinária,Não,Não,Não,Isenta de IR; pode haver ITCMD,nao,"Herança, legado ou adiantamento de herança."
+receita,Outras Receitas,Outras receitas,,Variável,,Extraordinária,Não,Não,Não,Verificar a natureza,nao,Destino padrão quando uma subcategoria é excluída.

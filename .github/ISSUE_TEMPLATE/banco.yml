@@ -1,0 +1,34 @@
+name: Meu banco não funcionou
+description: Extrato ou fatura que o EconoWise não leu, ou leu errado
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Esta página é pública.** Não anexe extrato, fatura nem print com dados reais. Envie só o cabeçalho e linhas inventadas.
+  - type: input
+    id: banco
+    attributes: { label: Banco e país }
+    validations: { required: true }
+  - type: dropdown
+    id: documento
+    attributes: { label: Documento, options: [Extrato, Fatura] }
+    validations: { required: true }
+  - type: dropdown
+    id: formato
+    attributes: { label: Formato, options: [OFX, CSV ou TXT, XLSX ou XLS, XML, PDF] }
+    validations: { required: true }
+  - type: textarea
+    id: cabecalho
+    attributes: { label: Cabeçalho e uma linha inventada, render: text }
+    validations: { required: true }
+  - type: textarea
+    id: resultado
+    attributes: { label: O que aconteceu e o que você esperava }
+    validations: { required: true }
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Privacidade
+      options:
+        - label: Conferi que não há nome, documento, conta nem valor real aqui.
+          required: true

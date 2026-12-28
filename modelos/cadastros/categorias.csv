@@ -1,0 +1,28 @@
+tipo,categoria,cor,bloqueada,descricao
+despesa,Alimentação,#9f1239,sim,"Tudo o que você come e bebe: mercado, açougue, feira, padaria, refeições fora de casa, delivery e saídas para comer."
+despesa,Moradia,#be123c,sim,"Custos de morar: aluguel ou financiamento, condomínio, IPTU, contas da casa (luz, água, gás, internet e celular), manutenção, móveis e serviços domésticos."
+despesa,Dívidas,#e11d48,sim,"Parcelas e encargos de empréstimos, financiamentos, consignado, rotativo do cartão e cheque especial. O pagamento da fatura do cartão não entra aqui."
+despesa,Saúde,#f43f5e,sim,"Plano de saúde e odontológico, consultas, exames, dentista, farmácia e atividade física."
+despesa,Transporte,#fb7185,sim,"Deslocamento do dia a dia (combustível, transporte público e apps) e os custos do veículo: manutenção, IPVA, seguro, estacionamento e pedágio."
+despesa,Lazer e Entretenimento,#fda4af,sim,"Diversão e assinaturas: passeios, eventos, hobbies, jogos, streaming, música, apps e planos premium."
+despesa,Vestuário,#fecdd3,sim,"Roupas, calçados e acessórios."
+despesa,Viagens,#94a3b8,sim,"Viagens de lazer: passagens, hospedagem e passeios fora da cidade."
+despesa,Beleza e Cuidados,#64748b,sim,"Estética, cosméticos e tratamentos de beleza que vão além da higiene do dia a dia."
+despesa,Educação,#475569,sim,"Escola, faculdade, cursos, idiomas e material de estudo, seus ou da sua família."
+despesa,Família,#334155,sim,"Cuidados com filhos e dependentes: creche, babá, cuidador, pensão alimentícia, atividades e mesada."
+despesa,Higiene e Limpeza,#1e293b,sim,"Produtos de higiene pessoal e de limpeza da casa, e cuidados de rotina como cabeleireiro e barbearia."
+despesa,Impostos e Taxas,#e2e8f0,sim,"Tributos pessoais, tarifas bancárias e taxas de documentos e cartório. Os impostos do carro e da casa ficam em Transporte e Moradia."
+despesa,Pets,#d6d3d1,sim,"Alimentação, higiene, saúde e acessórios dos animais de estimação."
+despesa,Presentes e Doações,#f1f5f9,sim,"Presentes, festas, datas comemorativas e doações."
+despesa,Seguros,#cbd5e1,sim,"Seguros pessoais, como vida e acidentes. Os seguros da casa e do carro ficam em Moradia e Transporte."
+despesa,Trabalho,#94a3b8,sim,"Gastos pessoais exigidos pelo trabalho: ferramentas, equipamentos e uniforme."
+despesa,Outros,#64748b,sim,Gastos que não se encaixam em nenhuma categoria. Também recebe os lançamentos de subcategorias excluídas.
+receita,Salário e Trabalho,#047857,sim,"O que você recebe como empregado (CLT ou servidor): salário, horas extras, comissões, 13º, férias, PLR e bônus."
+receita,Autônomo e PJ,#35e0a7,sim,"Rendimentos do seu trabalho como autônomo ou pela sua PJ: contratos mensais, projetos, consultorias e serviços avulsos."
+receita,Entradas Extraordinárias,#a7f3d0,sim,"Entradas pontuais, que não se repetem: FGTS, rescisão, prêmios, venda de bens e reembolsos. Ficam fora da régua 50/30/20."
+receita,Empresa Própria,#059669,sim,O que a sua empresa paga a você: pró-labore e lucros distribuídos. A receita bruta da empresa não entra aqui.
+receita,Rendimentos de Investimentos,#10b981,sim,"Proventos e juros que caem na sua conta: dividendos, JCP, rendimentos de FII, cupons de renda fixa e poupança."
+receita,Aluguéis e Direitos,#6ee7b7,sim,"Renda de bens e direitos seus: aluguel de imóvel, arrendamento, royalties e direitos autorais."
+receita,Benefícios,#d1fae5,sim,"Benefícios do INSS, do governo ou de previdência privada, e bolsas de estudo."
+receita,Família e Pensão,#064e3b,sim,"Dinheiro recebido da família: pensão alimentícia, doações e herança."
+receita,Outras Receitas,#ecfdf5,sim,Receitas que não se encaixam em nenhuma categoria. Também recebe os lançamentos de subcategorias excluídas.

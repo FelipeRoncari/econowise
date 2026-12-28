@@ -1,0 +1,31 @@
+# dados reais: nunca versionar
+/dados/
+*.ofx
+*.OFX
+!extracao/tests/fixtures/*.ofx
+
+# python
+extracao/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# node
+node_modules/
+dashboard/dist/
+dashboard/.vite/
+
+# ambiente e segredos
+.env
+.env.*
+
+# so
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ide
+.vscode/
+.idea/
+*.log

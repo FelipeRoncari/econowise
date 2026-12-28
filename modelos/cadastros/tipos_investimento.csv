@@ -1,0 +1,44 @@
+classe,tipo,indexador,liquidez_tipica,risco,pode_compor_reserva,tributacao,garantia,bloqueado,descricao
+Renda Fixa,Tesouro Selic,Pós · Selic,D+0 ou D+1,Baixo,Sim,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Tesouro Nacional,nao,Título público que acompanha a Selic. Oscila pouco e pode ser resgatado em D+0 ou D+1: a principal opção para a reserva de emergência.
+Renda Fixa,LCI,"Pós, pré ou IPCA",Após a carência,Baixo,Não,Isento para pessoa física,FGC,nao,"Letra de Crédito Imobiliário. Isenta de IR para pessoa física, com carência antes do resgate."
+Renda Fixa,CDB pós-fixado,Pós · CDI,Diária ou no vencimento,Baixo,"Sim, com liquidez diária","IR regressivo (22,5% a 15%) e IOF até 30 dias",FGC,nao,"Empréstimo a um banco que rende um percentual do CDI. Com liquidez diária, serve para a reserva."
+Renda Fixa,Tesouro IPCA+,IPCA + taxa,D+1 (preço de mercado),Médio,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Tesouro Nacional,nao,Título público que paga a inflação mais uma taxa. Protege o poder de compra no longo prazo.
+Renda Fixa,Tesouro Prefixado,Prefixado,D+1 (preço de mercado),Médio,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Tesouro Nacional,nao,"Título público com taxa fixa definida na compra. Se vendido antes do vencimento, o preço pode subir ou cair."
+Renda Fixa,Tesouro RendA+,IPCA + taxa,Regras do título,Médio,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Tesouro Nacional,nao,Título público para a aposentadoria: acumula até a data escolhida e depois paga uma renda mensal por 20 anos.
+Renda Fixa,Tesouro Educa+,IPCA + taxa,Regras do título,Médio,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Tesouro Nacional,nao,Título público para a educação: acumula até a data escolhida e depois paga uma renda mensal por 5 anos.
+Renda Fixa,Poupança,TR + regra da poupança,Diária,Baixo,Sim,Isento,FGC,nao,"Caderneta de poupança. Rende menos que o CDI, mas é isenta de IR e tem liquidez diária."
+Renda Fixa,CDB prefixado,Prefixado,No vencimento,Baixo,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",FGC,nao,"CDB com taxa fixa definida na compra, em geral resgatado no vencimento."
+Renda Fixa,CDB IPCA+,IPCA + taxa,No vencimento,Baixo,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",FGC,nao,"CDB que paga a inflação mais uma taxa, em geral resgatado no vencimento."
+Renda Fixa,RDB,"Pós, pré ou IPCA",Conforme contrato,Baixo,"Sim, com liquidez diária","IR regressivo (22,5% a 15%) e IOF até 30 dias",FGC,nao,"Parecido com o CDB, emitido por financeiras e bancos digitais. Não pode ser vendido antes do prazo combinado."
+Renda Fixa,LC,"Pós, pré ou IPCA",No vencimento,Médio,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",FGC,nao,"Letra de Câmbio, emitida por financeiras. Funciona como um CDB e tem FGC."
+Renda Fixa,LCA,"Pós, pré ou IPCA",Após a carência,Baixo,Não,Isento para pessoa física,FGC,nao,"Letra de Crédito do Agronegócio. Isenta de IR para pessoa física, com carência antes do resgate."
+Renda Fixa,LCD,"Pós, pré ou IPCA",No vencimento,Baixo,Não,Isento para pessoa física,Conforme a emissão,nao,"Letra de Crédito do Desenvolvimento. Isenta de IR para pessoa física, emitida por bancos de desenvolvimento."
+Renda Fixa,LIG,"Pós, pré ou IPCA",No vencimento,Médio,Não,Isento para pessoa física,Carteira de imóveis + FGC,nao,Letra Imobiliária Garantida: tem a garantia de uma carteira de imóveis e do FGC.
+Renda Fixa,LF,"Pós, pré ou IPCA",No vencimento,Médio,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Sem FGC,nao,"Letra Financeira, para prazos longos e valores maiores. Não tem FGC."
+Renda Fixa,Debênture,"Pós, pré ou IPCA",Mercado secundário,Alto,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Sem FGC,nao,"Empréstimo a uma empresa, sem FGC. Paga mais, com mais risco de crédito."
+Renda Fixa,Debênture incentivada,"Pós, pré ou IPCA",Mercado secundário,Alto,Não,Isento para pessoa física,Sem FGC,nao,"Debênture de projetos de infraestrutura, isenta de IR para pessoa física."
+Renda Fixa,CRI,"Pós, pré ou IPCA",Mercado secundário,Alto,Não,Isento para pessoa física,Sem FGC,nao,Certificado de Recebíveis Imobiliários. Isento de IR para pessoa física e sem FGC.
+Renda Fixa,CRA,"Pós, pré ou IPCA",Mercado secundário,Alto,Não,Isento para pessoa física,Sem FGC,nao,Certificado de Recebíveis do Agronegócio. Isento de IR para pessoa física e sem FGC.
+Renda Variável,ETF de ações,Renda variável,D+2,Alto,Não,15% sobre o ganho,Sem FGC,nao,"Fundo negociado na bolsa que replica um índice de ações, como o Ibovespa."
+Renda Variável,Ações,Renda variável,D+2,Alto,Não,15% no ganho; isenção até R$ 20 mil/mês em vendas,Sem FGC,nao,Participação em empresas listadas na bolsa brasileira.
+Renda Variável,BDR,Renda variável e câmbio,D+2,Alto,Não,15% sobre o ganho,Sem FGC,nao,Recibo negociado na B3 de ações de empresas estrangeiras.
+Renda Variável,Units,Renda variável,D+2,Alto,Não,15% no ganho,Sem FGC,nao,Pacote de ações de uma mesma empresa negociado como um só papel.
+Renda Variável,FII de tijolo,Renda variável · imóveis,D+2,Alto,Não,Rendimento pode ser isento · 20% no ganho,Sem FGC,nao,"Fundo imobiliário dono de imóveis físicos, como shoppings, galpões e escritórios."
+Renda Variável,FII de papel,Renda variável · crédito imobiliário,D+2,Alto,Não,Rendimento pode ser isento · 20% no ganho,Sem FGC,nao,"Fundo imobiliário que investe em títulos de crédito imobiliário, como CRI."
+Renda Variável,Fiagro,Renda variável · agro,D+2,Alto,Não,Rendimento pode ser isento,Sem FGC,nao,"Fundo das cadeias do agronegócio: terras, recebíveis ou participações."
+Previdência,PGBL,Conforme os fundos,Conforme o plano,Conforme o plano,Não,Progressivo ou regressivo sobre o valor total,Patrimônio separado,nao,Previdência com dedução de até 12% da renda bruta na declaração completa do IR. O IR incide sobre o valor total no resgate.
+Previdência,VGBL,Conforme os fundos,Conforme o plano,Conforme o plano,Não,Progressivo ou regressivo só sobre o rendimento,Patrimônio separado,nao,"Previdência sem dedução no IR, indicada para quem faz a declaração simplificada. O IR incide só sobre o rendimento."
+Fundos,Fundo de renda fixa,Conforme a carteira,D+0 a D+30,Baixo a médio,"Sim, se DI com resgate diário",Come-cotas e IR regressivo,Sem FGC,nao,Fundo que investe em títulos de renda fixa. Os DI com resgate diário podem servir para a reserva.
+Fundos,ETF de renda fixa,Conforme o índice,D+2,Médio,Não,IR conforme o prazo do índice,Sem FGC,nao,Fundo negociado na bolsa que acompanha um índice de títulos de renda fixa.
+Fundos,Fundo multimercado,Misto,D+1 a D+60,Médio a alto,Não,Come-cotas e IR regressivo,Sem FGC,nao,"Fundo que mistura juros, ações, câmbio e outros mercados, conforme a estratégia do gestor."
+Fundos,Fundo de ações,Renda variável,D+1 a D+60,Alto,Não,15% sobre o ganho,Sem FGC,nao,"Fundo que investe a maior parte em ações, escolhidas por um gestor."
+Fundos,Fundo cambial,Câmbio,D+1 a D+30,Alto,Não,IR regressivo,Sem FGC,nao,"Fundo que acompanha uma moeda estrangeira, como o dólar."
+Fundos,FIDC,Conforme a carteira,Conforme o regulamento,Alto,Não,Conforme a classe,Sem FGC,nao,Fundo de Investimento em Direitos Creditórios: compra recebíveis de empresas. Risco de crédito alto.
+Exterior,Ações no exterior,Renda variável e câmbio,D+1 a D+2,Alto,Não,Regime anual da Lei 14.754/2023,Conforme o país,nao,"Ações compradas diretamente em bolsas de outros países, por corretora internacional."
+Exterior,ETFs e fundos no exterior,Conforme a carteira,D+1 a D+2,Alto,Não,Regime anual da Lei 14.754/2023,Conforme o país,nao,ETFs e fundos comprados diretamente no exterior.
+Exterior,ETF internacional na B3,Renda variável e câmbio,D+2,Alto,Não,15% sobre o ganho,Sem FGC,nao,"ETF negociado na B3 que replica um índice estrangeiro, como o S&P 500."
+Cripto e Ouro,Criptoativos,Preço de mercado,Imediata a D+1,Muito alto,Não,15% no ganho; isenção até R$ 35 mil/mês em vendas,Sem garantia,nao,"Bitcoin, ether e outros tokens. Preço muito volátil e sem garantia."
+Cripto e Ouro,Ouro,Ouro e câmbio,D+1 a D+2,Alto,Não,15% sobre o ganho,Conforme o instrumento,nao,"Ouro físico, ativo financeiro, ETF ou fundo de ouro."
+Outros,COE,Misto,No vencimento,Médio a alto,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Sem FGC,nao,Certificado de Operações Estruturadas: aplicação com regra de retorno atrelada a um índice ou ativo.
+Outros,Imóvel para alugar,Aluguel reajustado,Baixa (venda do imóvel),Médio,Não,Aluguel tributável · ganho de capital na venda,Bem próprio,nao,Imóvel comprado para gerar renda de aluguel.
+Outros,Empréstimo entre pessoas,Taxa contratada,No vencimento,Alto,Não,"IR regressivo (22,5% a 15%) e IOF até 30 dias",Sem FGC,nao,Dinheiro emprestado a pessoas ou empresas por plataformas de crédito (P2P).

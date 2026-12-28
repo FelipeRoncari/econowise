@@ -1,0 +1,6 @@
+{
+  "name": "econowise",
+  "owner": { "name": "Felipe Roncari" },
+  "description": "Finanças pessoais com o Claude Code, para bancos brasileiros.",
+  "plugins": [{ "name": "econowise", "source": "./", "description": "Importa extratos e faturas, classifica os gastos e abre o dashboard." }]
+}

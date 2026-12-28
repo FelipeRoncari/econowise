@@ -1,0 +1,360 @@
+{
+  "fases": [
+    {"id": "configurar", "nome": "Configurar", "inicio": true, "proxima": "importar"},
+    {"id": "importar", "nome": "Importar", "proxima": "classificar"},
+    {"id": "classificar", "nome": "Classificar", "proxima": "mercado"},
+    {"id": "mercado", "nome": "Atualizar mercado", "proxima": "fechar"},
+    {"id": "fechar", "nome": "Conferir o mês", "proxima": "insights"},
+    {"id": "insights", "nome": "Sugestões da IA", "proxima": "fim"},
+    {"id": "sempre", "nome": "A qualquer momento", "inicio": true, "proxima": "fim"}
+  ],
+  "gates": [
+    {
+      "id": "idioma", "fase": "configurar", "trava": "conversa",
+      "pergunta": "Which language do you prefer? · Em qual idioma prefere usar? · ¿Qué idioma prefieres? · Quelle langue préférez-vous ?",
+      "ajuste": "Mostrar assim, nos quatro idiomas. Pôr primeiro o idioma em que a pessoa já está escrevendo",
+      "bloqueia": "Todas as outras perguntas",
+      "opcoes": [
+        {"resposta": "English", "acao": "Conversa, dashboard e sugestões em inglês", "destino": "privacidade"},
+        {"resposta": "Português", "acao": "Pergunta se é do Brasil ou de Portugal", "destino": "idioma_portugues"},
+        {"resposta": "Español", "acao": "Conversa, dashboard e sugestões em espanhol", "destino": "privacidade"},
+        {"resposta": "Français", "acao": "Conversa, dashboard e sugestões em francês", "destino": "privacidade"}
+      ],
+      "texto": {"pedir": "outro idioma", "acao": "Avisa que por enquanto são só estes e pergunta de novo", "destino": "idioma"}
+    },
+    {
+      "id": "idioma_portugues", "fase": "configurar", "trava": "conversa",
+      "quando": "A pessoa escolheu Português",
+      "pergunta": "Português do Brasil ou de Portugal?",
+      "bloqueia": "Todas as outras perguntas",
+      "opcoes": [
+        {"resposta": "Brasil", "acao": "Conversa, dashboard, sugestões e arquivos em português do Brasil", "destino": "seguir"},
+        {"resposta": "Portugal", "acao": "Conversa, dashboard e sugestões em português de Portugal", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "sua dúvida", "acao": "Responde e pergunta de novo", "destino": "idioma_portugues"}
+    },
+    {
+      "id": "privacidade", "fase": "configurar", "trava": "conversa",
+      "pergunta": "Seus arquivos ficam neste computador, mas o que eu ler na conversa (nomes, valores e descrições) é enviado à Anthropic para ser processado. Só escondo o número completo do CPF e do documento de quem mora em Portugal, Espanha, França, Reino Unido ou Estados Unidos. Posso seguir?",
+      "bloqueia": "Ler qualquer extrato ou fatura",
+      "opcoes": [
+        {"resposta": "Pode seguir", "acao": "Continua a configuração", "destino": "seguir"},
+        {"resposta": "Prefiro não", "acao": "Para aqui; nada foi lido nem criado", "destino": "fim"}
+      ],
+      "texto": {"pedir": "sua dúvida ou condição", "acao": "Responde e pergunta de novo", "destino": "privacidade"}
+    },
+    {
+      "id": "instalar_ferramentas", "fase": "configurar", "trava": "conversa",
+      "quando": "Falta uv, Node.js ou pnpm",
+      "pergunta": "Para funcionar, o EconoWise precisa instalar neste computador: uv (lê os extratos e faturas; baixa junto o Python e as bibliotecas de leitura), Node.js e pnpm (abrem o dashboard no navegador; baixam junto as bibliotecas dele). Posso instalar?",
+      "ajuste": "Citar só o que falta, com o comando que vai rodar",
+      "bloqueia": "Instalar programas no computador",
+      "opcoes": [
+        {"resposta": "Instalar tudo", "recomendada": true, "acao": "Instala o que falta de uv, Node.js e pnpm", "destino": "seguir"},
+        {"resposta": "Sem o dashboard por enquanto", "acao": "Instala só o uv, se faltar; dá para importar e classificar", "destino": "seguir"},
+        {"resposta": "Eu instalo", "acao": "Mostra os links e espera", "destino": "fim"}
+      ],
+      "texto": {"pedir": "outro jeito de instalar ou uma restrição, como computador da empresa", "acao": "Ajusta o plano e pergunta de novo", "destino": "instalar_ferramentas"}
+    },
+    {
+      "id": "idioma_arquivos", "fase": "configurar", "trava": "conversa",
+      "quando": "O idioma não é português do Brasil",
+      "pergunta": "A tela pode mudar de idioma depois; os arquivos da sua pasta de dados, não. Quer só a tela nesse idioma, ou os arquivos também?",
+      "bloqueia": "Criar a pasta de dados",
+      "opcoes": [
+        {"resposta": "Só a tela", "acao": "Dashboard, conversa e sugestões no idioma; pastas e arquivos ficam em português do Brasil", "destino": "seguir"},
+        {"resposta": "Os arquivos também", "acao": "Pastas, nomes de arquivo, colunas e categorias também ficam no idioma", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "sua dúvida", "acao": "Responde e pergunta de novo", "destino": "idioma_arquivos"}
+    },
+    {
+      "id": "nome", "fase": "configurar", "trava": "conversa",
+      "pergunta": "Que nome o dashboard deve mostrar?",
+      "bloqueia": "Criar a pasta de dados",
+      "opcoes": [
+        {"resposta": "O nome deste computador", "acao": "Usa o nome da conta do sistema; dizer qual é", "destino": "seguir"},
+        {"resposta": "Nenhum", "acao": "O dashboard fica sem nome", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "o nome ou apelido", "acao": "Grava em perfil.csv", "destino": "seguir"}
+    },
+    {
+      "id": "pais", "fase": "configurar", "trava": "conversa",
+      "pergunta": "As subcategorias, os impostos e os tipos de investimento saem do país, e isso não muda depois. Em que país você mora?",
+      "ajuste": "Pôr primeiro os países mais prováveis pelo idioma. Têm lista própria: Brasil, Portugal, Espanha, França, Reino Unido e Estados Unidos",
+      "bloqueia": "Criar a pasta de dados",
+      "opcoes": [
+        {"resposta": "Brasil", "acao": "Lista brasileira; esconde o CPF", "destino": "seguir"},
+        {"resposta": "Portugal", "acao": "Lista portuguesa; esconde também o NIF", "destino": "seguir"},
+        {"resposta": "Estados Unidos", "acao": "Lista americana; esconde também o SSN", "destino": "seguir"},
+        {"resposta": "Reino Unido", "acao": "Lista britânica; esconde também o National Insurance", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "outro país, pelo nome; ex.: Espanha, França, México", "acao": "Sem lista própria: avisa que começa com itens neutros, que o documento do país não é escondido e que vai perguntar o que falta", "destino": "seguir"}
+    },
+    {
+      "id": "moeda", "fase": "configurar", "trava": "conversa",
+      "pergunta": "Em qual moeda estão os seus extratos?",
+      "ajuste": "Pôr primeiro a moeda do país. Avisar que é uma só: não há conversão",
+      "bloqueia": "Mostrar valores no dashboard e ler arquivos",
+      "opcoes": [
+        {"resposta": "Real (R$)", "acao": "Valores em R$", "destino": "seguir"},
+        {"resposta": "Euro (€)", "acao": "Valores em €", "destino": "seguir"},
+        {"resposta": "Dólar americano (US$)", "acao": "Valores em US$", "destino": "seguir"},
+        {"resposta": "Libra (£)", "acao": "Valores em £", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "outra moeda, pelo nome ou código; ex.: peso mexicano, CAD, CHF", "acao": "Confirma o código da moeda e grava em perfil.csv", "destino": "seguir"}
+    },
+    {
+      "id": "bancos", "fase": "configurar", "trava": "conversa", "varias": true,
+      "pergunta": "Em quais bancos você tem conta?",
+      "ajuste": "Fora do Brasil: trocar as opções por bancos do país e avisar que só bancos brasileiros foram pesquisados",
+      "bloqueia": "Cadastrar as contas",
+      "opcoes": [
+        {"resposta": "Nubank", "acao": "Cadastra a conta", "destino": "seguir"},
+        {"resposta": "Itaú", "acao": "Cadastra a conta", "destino": "seguir"},
+        {"resposta": "Bradesco", "acao": "Cadastra a conta", "destino": "seguir"},
+        {"resposta": "Santander", "acao": "Cadastra a conta", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "todos os seus bancos, inclusive os da lista; ex.: Nubank, Inter e Caixa", "acao": "Cadastra uma conta para cada um", "destino": "seguir"}
+    },
+    {
+      "id": "cartoes", "fase": "configurar", "trava": "conversa",
+      "pergunta": "Quais cartões de crédito você usa, e em que dia cada um fecha e vence?",
+      "bloqueia": "Cadastrar os cartões",
+      "opcoes": [
+        {"resposta": "Não uso cartão", "acao": "Segue sem cartão", "destino": "seguir"},
+        {"resposta": "Uso, mas não sei os dias", "acao": "Cadastra e pergunta os dias ao importar a primeira fatura", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "banco, dia que fecha e dia que vence; ex.: Nubank fecha 3 vence 10, Inter fecha 20 vence 27", "acao": "Cadastra cada cartão com os dias", "destino": "seguir"}
+    },
+    {
+      "id": "renda", "fase": "configurar", "trava": "conversa", "varias": true,
+      "pergunta": "De onde vem a sua renda, e com que nome ela aparece no extrato?",
+      "bloqueia": "Separar renda de transferência entre contas suas",
+      "opcoes": [
+        {"resposta": "Salário", "acao": "Procura o nome no extrato e confirma ao importar", "destino": "seguir"},
+        {"resposta": "Autônomo ou PJ", "acao": "Procura o nome no extrato e confirma ao importar", "destino": "seguir"},
+        {"resposta": "Aposentadoria ou pensão", "acao": "Procura o nome no extrato e confirma ao importar", "destino": "seguir"},
+        {"resposta": "Aluguel ou outra", "acao": "Procura o nome no extrato e confirma ao importar", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "cada fonte e o nome no extrato; ex.: salário aparece como EMPRESA X LTDA, aluguel vem por Pix do inquilino", "acao": "Vira regra de receita na primeira importação", "destino": "seguir"}
+    },
+    {
+      "id": "itens_do_pais", "fase": "configurar", "trava": "conversa",
+      "quando": "O país não é o Brasil",
+      "pergunta": "Estes são os impostos, benefícios, contas e investimentos do seu país que já deixei prontos. Falta ou sobra algum?",
+      "ajuste": "Mostrar a lista de taxonomia.py pais. País sem lista própria: dizer isso e perguntar por imposto da casa e do carro, contribuição obrigatória, benefício do governo, conta de poupança e plano de aposentadoria",
+      "bloqueia": "Criar ou tirar item do país",
+      "opcoes": [
+        {"resposta": "Está completo", "acao": "Segue; item novo pode ser criado a qualquer momento", "destino": "seguir"},
+        {"resposta": "Não sei agora", "acao": "Segue e pergunta quando um lançamento não couber em nenhum item", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "o que falta ou sobra, e para que serve; ex.: falta o imposto da igreja, descontado todo mês; não uso PPR", "acao": "Mostra onde cada item novo vai ficar, confirma e cria ou tira com taxonomia.py", "destino": "seguir"}
+    },
+    {
+      "id": "saldo_inicial", "fase": "configurar", "trava": "conversa",
+      "pergunta": "Qual era o saldo da conta no dia anterior ao primeiro extrato?",
+      "ajuste": "Uma pergunta por conta, com o nome do banco",
+      "bloqueia": "Mostrar o saldo certo da conta no dashboard",
+      "opcoes": [
+        {"resposta": "Estava zerada", "acao": "Grava saldo zero em contas.csv", "destino": "seguir"},
+        {"resposta": "Não sei agora", "acao": "Segue sem o saldo e avisa que o total da conta fica incompleto", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "o valor e a data; ex.: 1.234,56 em 31/12/2025", "acao": "Grava saldo e data em contas.csv", "destino": "seguir"}
+    },
+
+    {
+      "id": "arquivos_e_periodo", "fase": "importar", "trava": "conversa", "aberta": true,
+      "pergunta": "Onde estão os arquivos e que meses eles cobrem?",
+      "dados": ["pasta ou arquivo", "mês inicial", "mês final"],
+      "bloqueia": "Procurar extratos e faturas"
+    },
+    {
+      "id": "conferir_inventario", "fase": "importar", "trava": "conversa",
+      "pergunta": "Achei estes arquivos novos e estes meses faltando. Copio os novos para a sua pasta de dados?",
+      "bloqueia": "inventario.py --aplicar",
+      "opcoes": [
+        {"resposta": "Copiar os novos", "recomendada": true, "acao": "Copia; os arquivos de origem não mudam", "destino": "seguir"},
+        {"resposta": "Vou baixar os que faltam", "acao": "Espera e procura de novo", "destino": "arquivos_e_periodo"}
+      ]
+    },
+    {
+      "id": "conflito", "fase": "importar", "trava": "programa",
+      "quando": "O mesmo mês já existe com outro conteúdo",
+      "pergunta": "Já tenho este mês com outro conteúdo, e a diferença é esta. Com qual fico?",
+      "bloqueia": "Trocar um arquivo original",
+      "opcoes": [
+        {"resposta": "Ficar com o atual", "recomendada": true, "acao": "Ignora o arquivo novo", "destino": "seguir"},
+        {"resposta": "Trocar pelo novo", "acao": "Pede autorização e substitui o arquivo", "destino": "apagar_dados"}
+      ]
+    },
+    {
+      "id": "arquivo_desconhecido", "fase": "importar", "trava": "programa",
+      "quando": "Há arquivo que não reconheci",
+      "pergunta": "Não reconheci este arquivo. O que ele é?",
+      "dados": ["banco", "mês (na fatura, o do vencimento)"],
+      "bloqueia": "Ler o arquivo",
+      "opcoes": [
+        {"resposta": "Extrato da conta", "acao": "Mostra a prévia com adicionar.py", "destino": "seguir"},
+        {"resposta": "Fatura do cartão", "acao": "Mostra a prévia com adicionar.py", "destino": "seguir"},
+        {"resposta": "Outra coisa", "acao": "Ignora o arquivo", "destino": "seguir"}
+      ]
+    },
+    {
+      "id": "moeda_diferente", "fase": "importar", "trava": "programa",
+      "quando": "Há arquivo em outra moeda",
+      "pergunta": "Este arquivo está em outra moeda, e o EconoWise usa uma só, sem converter. O que faço com ele?",
+      "ajuste": "Dizer a moeda do arquivo e a configurada",
+      "bloqueia": "Ler o arquivo",
+      "opcoes": [
+        {"resposta": "Deixar de fora", "recomendada": true, "acao": "Não copia; o arquivo de origem não muda", "destino": "seguir"},
+        {"resposta": "A moeda configurada está errada", "acao": "Corrige em perfil.csv e procura de novo; valores já importados não são convertidos", "destino": "arquivos_e_periodo"}
+      ]
+    },
+    {
+      "id": "ordem_da_data", "fase": "importar", "trava": "programa",
+      "quando": "A moeda não é real e nenhuma data do arquivo mostra se o dia vem antes do mês",
+      "pergunta": "Neste arquivo não dá para saber se o dia vem antes do mês. 05/11 é que dia?",
+      "ajuste": "Usar uma data e uma descrição do próprio arquivo no lugar do exemplo",
+      "bloqueia": "Ler o arquivo",
+      "opcoes": [
+        {"resposta": "5 de novembro", "acao": "Lê como dia/mês, só neste arquivo", "destino": "seguir"},
+        {"resposta": "11 de maio", "acao": "Lê como mês/dia, só neste arquivo", "destino": "seguir"},
+        {"resposta": "Não sei", "acao": "Não copia; o arquivo fica de fora até saber", "destino": "seguir"}
+      ]
+    },
+    {
+      "id": "conferir_previa", "fase": "importar", "trava": "hook",
+      "quando": "O arquivo passou por prévia",
+      "pergunta": "O total da prévia é igual ao que aparece no app do seu banco?",
+      "bloqueia": "adicionar.py --aplicar",
+      "opcoes": [
+        {"resposta": "É igual", "acao": "Copia o arquivo para a pasta de dados", "destino": "seguir"},
+        {"resposta": "É diferente", "acao": "Não copia; pede o arquivo em OFX ou CSV", "destino": "arquivos_e_periodo"},
+        {"resposta": "Não consigo conferir", "acao": "Não copia; o arquivo fica de fora até conferir", "destino": "seguir"}
+      ]
+    },
+    {
+      "id": "saldo_nao_confere", "fase": "importar", "trava": "conversa",
+      "quando": "Aparece \"Saldo confere: NÃO\"",
+      "pergunta": "O saldo deste mês não fecha: falta um mês ou um lançamento. Como seguimos?",
+      "bloqueia": "Classificar e gerar sugestões com número errado",
+      "opcoes": [
+        {"resposta": "Procurar o que falta", "recomendada": true, "acao": "Compara os meses e pede o arquivo que falta", "destino": "arquivos_e_periodo"},
+        {"resposta": "Seguir assim mesmo", "acao": "Segue e avisa, em cada total, que o mês está incompleto", "destino": "seguir"}
+      ]
+    },
+    {
+      "id": "receita_fora_do_padrao", "fase": "importar", "trava": "programa",
+      "quando": "Aparece \"CONFIRMAR COM VOCÊ\" na importação",
+      "pergunta": "Esta receita está diferente dos outros meses. Está certa?",
+      "bloqueia": "Tirar o aviso da lista",
+      "opcoes": [
+        {"resposta": "Está certa", "acao": "Grava o texto exato do aviso em avisos_confirmados.csv", "destino": "seguir"},
+        {"resposta": "Está na categoria errada", "acao": "Corrige com confirmar.py", "destino": "seguir"},
+        {"resposta": "Não reconheço", "acao": "Vai para Outras receitas, com a observação \"não identificado\"", "destino": "seguir"}
+      ]
+    },
+
+    {
+      "id": "classificar_lote", "fase": "classificar", "trava": "conversa",
+      "quando": "Há lançamento sem categoria",
+      "pergunta": "Sugiro estas categorias para o lote. Posso gravar?",
+      "bloqueia": "confirmar.py",
+      "opcoes": [
+        {"resposta": "Gravar todas", "acao": "Grava as sugestões do lote", "destino": "seguir"},
+        {"resposta": "Corrigir algumas", "acao": "Grava as certas e refaz as outras", "destino": "classificar_lote"},
+        {"resposta": "Não reconheço", "acao": "Vai para Outras despesas ou Outras receitas, com a observação \"não identificado\"", "destino": "seguir"}
+      ]
+    },
+    {
+      "id": "nova_subcategoria", "fase": "classificar", "trava": "conversa",
+      "quando": "Nenhuma subcategoria serve para o lançamento",
+      "pergunta": "Nenhuma subcategoria serve para este lançamento. Crio uma nova?",
+      "ajuste": "Dizer o nome sugerido, em que categoria fica e o que entra nela, e qual é a mais próxima que já existe",
+      "bloqueia": "taxonomia.py criar",
+      "opcoes": [
+        {"resposta": "Criar a sugerida", "recomendada": true, "acao": "Cria com taxonomia.py e classifica nela", "destino": "seguir"},
+        {"resposta": "Usar a mais próxima", "acao": "Classifica na que já existe", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "outro nome ou outra categoria", "acao": "Mostra como fica e pergunta de novo", "destino": "nova_subcategoria"}
+    },
+    {
+      "id": "virar_regra", "fase": "classificar", "trava": "conversa",
+      "quando": "O lançamento deve se repetir",
+      "pergunta": "Quer que eu classifique este sempre assim, sem perguntar?",
+      "bloqueia": "Criar linha em regras.csv",
+      "opcoes": [
+        {"resposta": "Sempre assim", "acao": "Cria a regra, reimporta e mostra o que ela pegou", "destino": "seguir"},
+        {"resposta": "Só desta vez", "acao": "Fica gravado só neste lançamento", "destino": "seguir"}
+      ]
+    },
+
+    {
+      "id": "caixinha", "fase": "mercado", "trava": "programa",
+      "quando": "Uma aplicação não tem caixinha definida",
+      "pergunta": "Esta aplicação entrou em qual caixinha?",
+      "bloqueia": "Calcular a rentabilidade",
+      "opcoes": [
+        {"resposta": "Uma que já existe", "acao": "Reabre em ativos.csv e roda de novo", "destino": "seguir"},
+        {"resposta": "Uma nova", "acao": "Pergunta nome, rendimento contratado e finalidade e cadastra", "destino": "seguir"}
+      ]
+    },
+
+    {
+      "id": "taxa_referencia", "fase": "mercado", "trava": "programa",
+      "quando": "Aparece \"SEM TAXA DE REFERÊNCIA\"",
+      "pergunta": "Não tenho fonte oficial para a sua moeda. Com que taxa quer comparar os seus investimentos?",
+      "ajuste": "Pode citar o nome da taxa básica do país, sem dizer o valor: quem informa é a pessoa",
+      "bloqueia": "Mostrar a linha de comparação na rentabilidade",
+      "opcoes": [
+        {"resposta": "Ficar sem comparação", "acao": "Grava com mercado taxa --pular; o dashboard mostra só a carteira", "destino": "seguir"},
+        {"resposta": "Não sei agora", "acao": "Segue sem a linha e pergunta de novo na próxima atualização", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "nome da taxa, % ao ano e desde quando; ex.: TIIE, 7,25% desde 01/01/2026", "acao": "Grava com mercado taxa e atualiza; quando ela mudar, basta dizer a nova e a data", "destino": "seguir"}
+    },
+
+    {
+      "id": "saldo_final", "fase": "fechar", "trava": "conversa",
+      "pergunta": "O saldo da Visão Geral é igual ao do app do banco?",
+      "bloqueia": "Gerar as sugestões do mês",
+      "opcoes": [
+        {"resposta": "É igual", "acao": "Segue para as sugestões", "destino": "seguir"},
+        {"resposta": "É diferente", "acao": "Volta a procurar o que falta", "destino": "saldo_nao_confere"}
+      ]
+    },
+
+    {
+      "id": "resposta_sugestao", "fase": "insights", "trava": "conversa",
+      "pergunta": "O que achou de cada sugestão?",
+      "bloqueia": "Ajustar as próximas sugestões",
+      "opcoes": [
+        {"resposta": "Útil", "acao": "Fica no dashboard e entra no acompanhamento", "destino": "fim"},
+        {"resposta": "Já fiz", "acao": "Fica marcada no dashboard", "destino": "fim"},
+        {"resposta": "Não serve", "acao": "Sai do dashboard e não volta", "destino": "motivo_da_recusa"}
+      ]
+    },
+    {
+      "id": "motivo_da_recusa", "fase": "insights", "trava": "conversa",
+      "quando": "A pessoa recusou uma sugestão",
+      "pergunta": "Por que não serve?",
+      "bloqueia": "Escrever a substituta",
+      "opcoes": [
+        {"resposta": "Eu já sabia", "acao": "Assunto perde peso; as próximas cruzam mais dados", "destino": "fim"},
+        {"resposta": "Não me importo", "acao": "Assunto perde peso", "destino": "fim"},
+        {"resposta": "Não dá para mudar", "acao": "Assunto perde peso", "destino": "fim"},
+        {"resposta": "O número está errado", "acao": "Investiga o cálculo e os lançamentos", "destino": "fim"}
+      ]
+    },
+
+    {
+      "id": "apagar_dados", "fase": "sempre", "trava": "hook",
+      "quando": "Um comando apaga, move ou troca arquivo da pasta de dados",
+      "pergunta": "Isto pode apagar ou trocar arquivos da sua pasta de dados. Autoriza?",
+      "bloqueia": "O comando inteiro",
+      "opcoes": [
+        {"resposta": "Não autorizo", "recomendada": true, "acao": "Nada muda", "destino": "fim"},
+        {"resposta": "Autorizo", "acao": "Executa só este comando", "destino": "fim"}
+      ]
+    }
+  ]
+}
