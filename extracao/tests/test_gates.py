@@ -46,7 +46,8 @@ def test_pergunta_sem_caminho():
 
 
 def test_pergunta_de_fato_nao_sugere_resposta():
-    for i in ("conferir_previa", "saldo_final", "receita_fora_do_padrao", "ordem_da_data"):
+    for i in ("conferir_previa", "saldo_final", "receita_fora_do_padrao", "ordem_da_data", "saldo_inicial", "classificar_item", "classificar_lote", "classificar_miudos",
+              "dinheiro_de_conta_sua"):
         g = next(g for g in D["gates"] if g["id"] == i)
         assert not any(o.get("recomendada") for o in g["opcoes"])
 
@@ -122,3 +123,18 @@ def test_nada_solto_no_diagrama():
 def test_mostrar_uma_fase():
     t = gates.texto(D, "mercado")
     assert "caixinha" in t and "conferir_previa" not in t
+
+
+def test_perguntas_de_classificar_seguem_o_que_o_programa_separa():
+    import pendentes
+
+    por_id = {g["id"]: g for g in D["gates"]}
+    assert f"até {pendentes.POR_LOTE} " in por_id["classificar_lote"]["pergunta"]
+    assert "nunca para lote" in por_id["virar_regra"]["ajuste"]
+    skill = gates.ler_skills()["econowise"]
+    assert all(b in skill for b in ("**UM POR UM:**", "**LOTE:**", "**MIÚDOS:**", "SEM SALDO INICIAL", "SALDO INICIAL DIFERENTE"))
+
+
+def test_cartao_nao_pergunta_o_que_o_programa_nao_usa():
+    g = next(g for g in D["gates"] if g["id"] == "cartoes")
+    assert not re.search(r"fecha|vence", g["pergunta"] + g["texto"]["pedir"])

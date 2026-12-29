@@ -105,8 +105,8 @@
     },
     {
       "id": "bancos", "fase": "configurar", "trava": "conversa", "varias": true,
-      "pergunta": "Em quais bancos você tem conta?",
-      "ajuste": "Fora do Brasil: trocar as opções por bancos do país e avisar que só bancos brasileiros foram pesquisados",
+      "pergunta": "Em quais bancos você tem conta no seu nome?",
+      "ajuste": "Explicar na pergunta: conta de empresa fica de fora, e o que ela paga à pessoa conta como renda; só entra se a pessoa for importar também os extratos da empresa. Fora do Brasil: trocar as opções por bancos do país e avisar que só bancos brasileiros foram pesquisados",
       "bloqueia": "Cadastrar as contas",
       "opcoes": [
         {"resposta": "Nubank", "acao": "Cadastra a conta", "destino": "seguir"},
@@ -117,14 +117,16 @@
       "texto": {"pedir": "todos os seus bancos, inclusive os da lista; ex.: Nubank, Inter e Caixa", "acao": "Cadastra uma conta para cada um", "destino": "seguir"}
     },
     {
-      "id": "cartoes", "fase": "configurar", "trava": "conversa",
-      "pergunta": "Quais cartões de crédito você usa, e em que dia cada um fecha e vence?",
+      "id": "cartoes", "fase": "configurar", "trava": "conversa", "varias": true,
+      "pergunta": "De quais bancos são os cartões de crédito que você usa?",
+      "ajuste": "Pôr nas opções os bancos que a pessoa acabou de citar. Não perguntar dia de fechamento nem de vencimento: nenhuma conta usa",
       "bloqueia": "Cadastrar os cartões",
       "opcoes": [
-        {"resposta": "Não uso cartão", "acao": "Segue sem cartão", "destino": "seguir"},
-        {"resposta": "Uso, mas não sei os dias", "acao": "Cadastra e pergunta os dias ao importar a primeira fatura", "destino": "seguir"}
+        {"resposta": "Nubank", "acao": "Cadastra o cartão", "destino": "seguir"},
+        {"resposta": "Itaú", "acao": "Cadastra o cartão", "destino": "seguir"},
+        {"resposta": "Não uso cartão", "acao": "Segue sem cartão", "destino": "seguir"}
       ],
-      "texto": {"pedir": "banco, dia que fecha e dia que vence; ex.: Nubank fecha 3 vence 10, Inter fecha 20 vence 27", "acao": "Cadastra cada cartão com os dias", "destino": "seguir"}
+      "texto": {"pedir": "todos os bancos dos seus cartões, inclusive os da lista; ex.: Nubank e Inter", "acao": "Cadastra um cartão para cada um", "destino": "seguir"}
     },
     {
       "id": "renda", "fase": "configurar", "trava": "conversa", "varias": true,
@@ -132,7 +134,7 @@
       "bloqueia": "Separar renda de transferência entre contas suas",
       "opcoes": [
         {"resposta": "Salário", "acao": "Procura o nome no extrato e confirma ao importar", "destino": "seguir"},
-        {"resposta": "Autônomo ou PJ", "acao": "Procura o nome no extrato e confirma ao importar", "destino": "seguir"},
+        {"resposta": "Autônomo ou PJ", "acao": "O que a empresa da própria pessoa paga a ela é renda. Procura o nome no extrato e confirma ao importar", "destino": "seguir"},
         {"resposta": "Aposentadoria ou pensão", "acao": "Procura o nome no extrato e confirma ao importar", "destino": "seguir"},
         {"resposta": "Aluguel ou outra", "acao": "Procura o nome no extrato e confirma ao importar", "destino": "seguir"}
       ],
@@ -150,18 +152,6 @@
       ],
       "texto": {"pedir": "o que falta ou sobra, e para que serve; ex.: falta o imposto da igreja, descontado todo mês; não uso PPR", "acao": "Mostra onde cada item novo vai ficar, confirma e cria ou tira com taxonomia.py", "destino": "seguir"}
     },
-    {
-      "id": "saldo_inicial", "fase": "configurar", "trava": "conversa",
-      "pergunta": "Qual era o saldo da conta no dia anterior ao primeiro extrato?",
-      "ajuste": "Uma pergunta por conta, com o nome do banco",
-      "bloqueia": "Mostrar o saldo certo da conta no dashboard",
-      "opcoes": [
-        {"resposta": "Estava zerada", "acao": "Grava saldo zero em contas.csv", "destino": "seguir"},
-        {"resposta": "Não sei agora", "acao": "Segue sem o saldo e avisa que o total da conta fica incompleto", "destino": "seguir"}
-      ],
-      "texto": {"pedir": "o valor e a data; ex.: 1.234,56 em 31/12/2025", "acao": "Grava saldo e data em contas.csv", "destino": "seguir"}
-    },
-
     {
       "id": "arquivos_e_periodo", "fase": "importar", "trava": "conversa", "aberta": true,
       "pergunta": "Onde estão os arquivos e que meses eles cobrem?",
@@ -244,6 +234,18 @@
       ]
     },
     {
+      "id": "saldo_inicial", "fase": "importar", "trava": "programa",
+      "quando": "Aparece \"SEM SALDO INICIAL\" ou \"SALDO INICIAL DIFERENTE\"",
+      "pergunta": "Qual era o saldo da conta no dia anterior ao primeiro extrato?",
+      "ajuste": "Uma pergunta por conta, com o nome do banco e a data. Se o aviso é DIFERENTE, mostrar os dois valores",
+      "bloqueia": "Mostrar o saldo certo da conta no dashboard",
+      "opcoes": [
+        {"resposta": "Estava zerada", "acao": "Grava saldo zero em contas.csv", "destino": "seguir"},
+        {"resposta": "Não sei agora", "acao": "Segue sem o saldo e avisa que o total da conta fica incompleto", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "o valor e a data; ex.: 1.234,56 em 31/12/2025", "acao": "Grava saldo e data em contas.csv", "destino": "seguir"}
+    },
+    {
       "id": "receita_fora_do_padrao", "fase": "importar", "trava": "programa",
       "quando": "Aparece \"CONFIRMAR COM VOCÊ\" na importação",
       "pergunta": "Esta receita está diferente dos outros meses. Está certa?",
@@ -256,15 +258,55 @@
     },
 
     {
-      "id": "classificar_lote", "fase": "classificar", "trava": "conversa",
-      "quando": "Há lançamento sem categoria",
-      "pergunta": "Sugiro estas categorias para o lote. Posso gravar?",
-      "bloqueia": "confirmar.py",
+      "id": "dinheiro_de_conta_sua", "fase": "classificar", "trava": "programa",
+      "quando": "Entrou dinheiro de uma conta da própria pessoa ou da empresa dela, e essa conta não foi importada",
+      "pergunta": "Este dinheiro veio de uma conta sua que não está no EconoWise. Como conto?",
+      "ajuste": "Dizer de quem veio, quantas vezes e a soma. Se veio da empresa da pessoa, recomendar a primeira",
+      "bloqueia": "Gravar uma entrada como transferência entre contas próprias",
       "opcoes": [
-        {"resposta": "Gravar todas", "acao": "Grava as sugestões do lote", "destino": "seguir"},
-        {"resposta": "Corrigir algumas", "acao": "Grava as certas e refaz as outras", "destino": "classificar_lote"},
+        {"resposta": "Conta como renda", "acao": "Pergunta que renda é e grava como receita", "destino": "classificar_item"},
+        {"resposta": "É transferência, e vou importar a outra conta", "acao": "Fica pendente até o extrato da outra conta entrar", "destino": "seguir"},
+        {"resposta": "É dinheiro que eu já tinha guardado", "acao": "Grava como transferência, com --ja-era-meu; não entra na renda", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "o que é, se não for nenhuma das três", "acao": "Classifica pelo que a pessoa disse", "destino": "classificar_item"}
+    },
+    {
+      "id": "classificar_item", "fase": "classificar", "trava": "conversa",
+      "quando": "Há grupo em UM POR UM",
+      "pergunta": "O que é este lançamento?",
+      "ajuste": "Uma pergunta por grupo, com nome, quantidade, soma e datas. Trocar as opções pelas 2 ou 3 subcategorias mais prováveis, com o motivo de cada uma, e manter Não reconheço por último. Pessoa ou nome que não diz o que é: não recomendar",
+      "bloqueia": "Gravar o grupo com confirmar.py",
+      "opcoes": [
+        {"resposta": "Primeira subcategoria provável", "acao": "Grava o grupo nela", "destino": "seguir"},
+        {"resposta": "Segunda subcategoria provável", "acao": "Grava o grupo nela", "destino": "seguir"},
         {"resposta": "Não reconheço", "acao": "Vai para Outras despesas ou Outras receitas, com a observação \"não identificado\"", "destino": "seguir"}
-      ]
+      ],
+      "texto": {"pedir": "o que foi, nas suas palavras; ex.: conserto do carro, presente para a minha irmã", "acao": "Mostra a subcategoria escolhida e grava", "destino": "seguir"}
+    },
+    {
+      "id": "classificar_lote", "fase": "classificar", "trava": "conversa",
+      "quando": "Há LOTE",
+      "pergunta": "Estes até 5 itens estão certos?",
+      "ajuste": "Pôr na pergunta os itens do lote, no máximo 5: nome, quantidade, soma, subcategoria sugerida e o motivo de cada uma. Item sem motivo claro sai do lote e vira classificar_item",
+      "bloqueia": "Gravar o lote com confirmar.py --lote",
+      "opcoes": [
+        {"resposta": "Todos certos", "acao": "Grava o lote; quantidade e soma têm de bater com o que foi mostrado", "destino": "seguir"},
+        {"resposta": "Algum está errado", "acao": "Pergunta qual e o que é; grava os outros", "destino": "classificar_item"},
+        {"resposta": "Não reconheço algum", "acao": "Pergunta qual; ele vai para Outras despesas, com a observação \"não identificado\", e os outros são gravados", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "o que corrigir; ex.: a segunda é presente", "acao": "Corrige o que foi escrito e grava o lote", "destino": "seguir"}
+    },
+    {
+      "id": "classificar_miudos", "fase": "classificar", "trava": "conversa",
+      "quando": "Há MIÚDOS",
+      "pergunta": "Estes são os menores valores, com a categoria que sugiro para cada um. Estão certos?",
+      "ajuste": "Mostrar antes, na conversa, a lista inteira com a sugestão de cada um; na pergunta, a quantidade e a soma",
+      "bloqueia": "Gravar os miúdos com confirmar.py --lote",
+      "opcoes": [
+        {"resposta": "Todos certos", "acao": "Grava a lista", "destino": "seguir"},
+        {"resposta": "Quero ver de 5 em 5", "acao": "Pergunta em lotes de 5", "destino": "classificar_lote"}
+      ],
+      "texto": {"pedir": "o que corrigir; ex.: a padaria é lanche do trabalho", "acao": "Corrige o que foi escrito e grava o resto", "destino": "seguir"}
     },
     {
       "id": "nova_subcategoria", "fase": "classificar", "trava": "conversa",
@@ -279,13 +321,14 @@
       "texto": {"pedir": "outro nome ou outra categoria", "acao": "Mostra como fica e pergunta de novo", "destino": "nova_subcategoria"}
     },
     {
-      "id": "virar_regra", "fase": "classificar", "trava": "conversa",
-      "quando": "O lançamento deve se repetir",
-      "pergunta": "Quer que eu classifique este sempre assim, sem perguntar?",
-      "bloqueia": "Criar linha em regras.csv",
+      "id": "virar_regra", "fase": "classificar", "trava": "conversa", "varias": true,
+      "quando": "Um grupo respondido em classificar_item se repete",
+      "pergunta": "Quais destes quer que eu classifique sempre assim, sem perguntar?",
+      "ajuste": "Uma opção por regra, com o texto, a subcategoria e o que ela pegaria hoje (regra.py sem --aplicar). Até 3 regras por pergunta, nunca juntas numa opção. Só para o que a pessoa respondeu item a item, nunca para lote ou miúdos",
+      "bloqueia": "Criar regra com regra.py --aplicar",
       "opcoes": [
-        {"resposta": "Sempre assim", "acao": "Cria a regra, reimporta e mostra o que ela pegou", "destino": "seguir"},
-        {"resposta": "Só desta vez", "acao": "Fica gravado só neste lançamento", "destino": "seguir"}
+        {"resposta": "Uma opção por regra", "acao": "Cria a regra marcada, reimporta e mostra o que ela pegou", "destino": "seguir"},
+        {"resposta": "Nenhuma", "acao": "Fica gravado só nestes lançamentos", "destino": "seguir"}
       ]
     },
 

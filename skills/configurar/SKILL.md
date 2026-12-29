@@ -1,6 +1,6 @@
 ---
 name: configurar
-description: Prepara o EconoWise no computador da pessoa pela primeira vez, numa entrevista curta - idioma, privacidade, programas necessários, pasta de dados, país, moeda, bancos, cartões, renda e saldo inicial. Use em "configurar o econowise", "começar a usar o econowise", "primeira vez", "cadastrar meu banco", "adicionar outro banco ou cartão", ou quando a pasta de dados ainda não tem cadastros.
+description: Prepara o EconoWise no computador da pessoa pela primeira vez, numa entrevista curta - idioma, privacidade, programas necessários, pasta de dados, país, moeda, bancos, cartões e renda. Use em "configurar o econowise", "começar a usar o econowise", "primeira vez", "cadastrar meu banco", "adicionar outro banco ou cartão", ou quando a pasta de dados ainda não tem cadastros.
 ---
 
 # Configurar o EconoWise
@@ -12,6 +12,8 @@ Comandos: `cd "${CLAUDE_PLUGIN_ROOT}/extracao" && uv run python <script>`. Pasta
 ## Antes de perguntar
 
 Descubra sozinho o que dá: se já existe `perfil.csv` na pasta de dados, se `uv`, `node` e `pnpm` respondem, qual é o sistema. Pergunte só o que depende da pessoa.
+
+Arquivo do banco, mesmo no Downloads, só se abre com `mascara.py "<arquivo>" [--contem TEXTO]`, e só depois da `pergunta:privacidade`.
 
 Se já houver, não recomece: mostre o que existe e pule para o que falta, como um banco novo.
 
@@ -38,14 +40,14 @@ As perguntas estão em `gates.json`. Com `uv` instalado, `gates.py mostrar confi
 
    Linux, ou Mac sem Homebrew: o comando do site oficial. Depois de instalar, peça para fechar e abrir o Claude Code: sem isso ele não acha o `uv`, e a autorização na tela antes de apagar dados não funciona. Confira com `uv --version`.
 4. Uma rodada com `pergunta:idioma_arquivos` (português do Brasil não tem essa: os arquivos já são assim), `pergunta:nome` e `pergunta:pais`.
-5. Outra com `pergunta:moeda`, `pergunta:bancos`, `pergunta:cartoes` e `pergunta:renda`. Depois, uma última só com o que ficou em aberto.
+5. Outra com `pergunta:moeda`, `pergunta:bancos` e `pergunta:renda`. Depois, `pergunta:cartoes`, com os bancos que ela citou nas opções, e o que ficou em aberto.
+   - Conta de empresa não se cadastra: o que ela paga à pessoa é renda. Só entra se a pessoa também for importar os extratos da empresa; aí o pagamento vira transferência entre contas próprias, e a renda é o que a empresa recebe.
 6. Mostre o resumo do que vai cadastrar, em lista, e peça a confirmação.
-7. Com o "sim": `iniciar.py --nome "<nome>" --idioma <tela> --arquivos <idioma dos arquivos> --moeda <código> --pais <código>` cria a pasta (rodar de novo não apaga nada). Idiomas: `pt-BR`, `pt-PT`, `en`, `es`, `fr`. País: o código de 2 letras (`BR`, `PT`, `ES`, `FR`, `GB`, `US`...). O idioma dos arquivos é o da tela ou `pt-BR`; ele e o país não mudam depois. Rode `idioma.py contas.csv cartoes.csv` para ver onde ficaram e que colunas têm, e preencha os dois.
+7. Com o "sim": `iniciar.py --nome "<nome>" --idioma <tela> --arquivos <idioma dos arquivos> --moeda <código> --pais <código>` cria a pasta (rodar de novo não apaga nada). Idiomas: `pt-BR`, `pt-PT`, `en`, `es`, `fr`. País: o código de 2 letras (`BR`, `PT`, `ES`, `FR`, `GB`, `US`...). O idioma dos arquivos é o da tela ou `pt-BR`; ele e o país não mudam depois. Rode `idioma.py contas.csv cartoes.csv` para ver onde ficaram e que colunas têm, e preencha os dois. `saldo_inicial` fica vazio: o programa calcula ao importar.
    - `id` no formato `itau-conta` e `itau-cartao`. No Nubank, sempre `nubank-conta` e `nubank-cartao`.
    - Por enquanto, uma conta e um cartão por banco. Avise se a pessoa citou dois.
    - Outra conta da própria pessoa: transferência entre elas é movimentação, não receita. Anote o nome que aparece no extrato.
 8. Fora do Brasil: `taxonomia.py pais` lista os itens próprios do país. Mostre-os em palavras simples e faça a `pergunta:itens_do_pais`. Cada item novo: proponha categoria, segmento e periodicidade, confirme e grave com `taxonomia.py criar` (`--help` mostra os campos). O que não serve sai com `taxonomia.py tirar "<nome>"`.
-9. `pergunta:saldo_inicial`, para cada conta. Vai em `saldo_inicial` e `data_saldo_inicial`.
 
 ## Entregar
 

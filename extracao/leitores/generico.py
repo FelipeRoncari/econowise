@@ -469,6 +469,17 @@ def saldo_ofx(caminho: Path) -> Decimal | None:
     return v[0] if v else None
 
 
+def data_saldo_ofx(caminho: Path) -> date | None:
+    """Dia do saldo final do OFX. Alguns bancos põem o saldo de hoje, e não o do fim do extrato."""
+    if not caminho.exists():
+        return None
+    m = re.search(r"<LEDGERBAL>.*?<DTASOF>\s*(\d{4})(\d\d)(\d\d)", _texto(caminho.read_bytes()), re.I | re.S)
+    try:
+        return date(*map(int, m.groups())) if m else None
+    except ValueError:
+        return None
+
+
 def ler(caminho: Path, arquivo_origem: str, instituicao: str, conta: str, tipo: str, mes: str, ordem: str = "") -> list[Lancamento]:
     out = []
     for l in extrair(caminho.read_bytes(), caminho.suffix.lower().lstrip("."), tipo, mes, ordem):

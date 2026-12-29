@@ -251,7 +251,11 @@ def fluxo(base: Path, i: str, moeda: str) -> dict:
     lan = dados / a.pasta("lancamentos")
     loja = next(l for l in a.ler(lan / f"2026-01_bancox_{a.sufixo('fatura')}.csv") if l["descricao"] == "Loja Sem Regra")
     assert loja["status"] == "para_classificar", codigo
-    rodar(dados, "confirmar.py", "--tipo", "despesa", "--categoria", a.fora("Outros"), "--subcategoria", a.fora("Outras despesas"), "--id", loja["id"])
+    outros, outras = a.fora("Outros"), a.fora("Outras despesas")
+    codigo_grupo = next(x.split(" | ")[0] for x in rodar(dados, "pendentes.py").splitlines() if "Loja Sem Regra" in x)
+    (base / f"lote-{i}.txt").write_text(f"{codigo_grupo} | 1 | -20.00 | despesa | {outros} | {outras} | ok", encoding="utf-8")
+    assert outras in rodar(dados, "confirmar.py", "--lote", str(base / f"lote-{i}.txt"))
+    assert "prioridade 5" in rodar(dados, "regra.py", "--contem", "Loja Sem Regra", "--tipo", "despesa", "--categoria", outros, "--subcategoria", outras, "--aplicar")
     rodar(dados, "importar.py")  # a confirmação sobrevive à reimportação
     fatos = json.loads(rodar(dados, "sugestoes.py", "fatos", "--mes", "2026-01"))
     assert fatos["para_classificar"] == 0 and fatos["fatos"]

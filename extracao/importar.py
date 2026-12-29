@@ -10,7 +10,8 @@ Uso:
 - Depois gera os lançamentos derivados (não vêm de extrato): ajuste de folha (folha.py) e juros de parcelamento
   da fatura (juros_cartao.py).
 - Lançamento cujo id já está em OUTRO CSV de dados/lancamentos/ é duplicado e fica de fora.
-- Extrato: confere a sequência de saldos com o saldo final do OFX do mesmo mês.
+- Extrato: confere a sequência de saldos com o saldo final do OFX do mesmo mês e, do primeiro mês, calcula o saldo inicial da conta
+  (contas.csv). Só preenche o que está vazio ou o que ele mesmo calculou.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from __future__ import annotations
 import argparse
 import sys
 from dataclasses import dataclass
-from decimal import Decimal
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from classificar import _ler, aplicar_confirmacoes, aplicar_regras, parear_pix_no_credito
@@ -27,7 +29,7 @@ from inventario import DESTINO, identificar_organizado
 import folha
 import juros_cartao
 from leitores import generico, nubank_extrato, nubank_fatura
-from normalizar import ARQ, BRUTOS, LANCAMENTOS, Lancamento, gravar_csv, ler_csv, nome_arquivo, slug
+from normalizar import ARQ, BRUTOS, CADASTROS, LANCAMENTOS, Lancamento, gravar_csv, ler_csv, nome_arquivo, slug, valor_br
 
 LEITORES = {("Nubank", "extrato"): nubank_extrato.ler, ("Nubank", "fatura"): nubank_fatura.ler}
 
@@ -46,6 +48,8 @@ class Totais:
     pagamentos: Decimal = Decimal(0)  # fatura: "Pagamento recebido" (fora do total de compras)
     saldo_ofx: Decimal | None = None
     saldo_confere: bool | None = None
+    conta: str = ""
+    abertura: tuple[date, Decimal] | None = None  # extrato: dia anterior ao primeiro lançamento e o saldo nesse dia
 
     @property
     def liquido(self) -> Decimal:
@@ -113,7 +117,9 @@ def importar(de: str | None = None, ate: str | None = None) -> list[Totais]:
             t.pagamentos = sum((l.valor for l in pagos), Decimal(0))
             t.entradas -= t.pagamentos
         else:
-            t.saldo_ofx = generico.saldo_ofx(caminho.with_suffix(".ofx"))
+            ofx = caminho.with_suffix(".ofx")
+            t.saldo_ofx, t.conta = generico.saldo_ofx(ofx), conta_de(inst, tipo)
+            t.abertura = abertura(lidos, mes, t.saldo_ofx, generico.data_saldo_ofx(ofx))
             conta = f"{inst}-{tipo}"
             if t.saldo_ofx is not None:
                 if conta in saldo_anterior:
@@ -121,6 +127,51 @@ def importar(de: str | None = None, ate: str | None = None) -> list[Totais]:
                 saldo_anterior[conta] = t.saldo_ofx
         totais.append(t)
     return totais
+
+
+def abertura(lidos: list[Lancamento], mes: str, saldo: Decimal | None, dia: date | None) -> tuple[date, Decimal] | None:
+    """Saldo no dia anterior ao primeiro lançamento = saldo final − soma do extrato. Só se o saldo final for o do fim do extrato."""
+    if saldo is None or dia is None or not lidos or dia < max(l.data for l in lidos) or f"{dia:%Y-%m}" != mes:
+        return None
+    return min(l.data for l in lidos) - timedelta(days=1), saldo - sum((l.valor for l in lidos), Decimal(0))
+
+
+def gravar_saldo_inicial(totais: list[Totais]) -> list[str]:
+    """Preenche saldo_inicial em contas.csv e devolve o que dizer à pessoa. Nunca troca um valor informado por ela."""
+    contas, avisos, mudou = _ler("contas.csv"), [], False
+    lidos_agora = {(t.instituicao, t.mes) for t in totais if t.tipo == "extrato"}
+    # com --de, os meses antigos da pasta não foram lidos: a abertura sairia do mês errado
+    parcial = {inst for _, inst, tipo, mes in documentos(None, None) if tipo == "extrato" and (inst, mes) not in lidos_agora
+               and mes < min((m for i, m in lidos_agora if i == inst), default="")}
+    for c in contas:
+        extratos = [t for t in totais if t.conta == c["id"]]
+        if c["instituicao"] in parcial:
+            continue
+        calculadas = sorted(t.abertura for t in extratos if t.abertura)
+        nome, valor, dia = c.get("apelido") or c["instituicao"], (c["saldo_inicial"] or "").strip(), (c["data_saldo_inicial"] or "").strip()
+        if not extratos:
+            continue
+        # o primeiro mês da pasta pode não ter OFX: a abertura do segundo deixaria o primeiro fora da conta
+        if not calculadas or calculadas[0] != min(extratos, key=lambda t: t.mes).abertura:
+            if not valor:
+                avisos.append(f"SEM SALDO INICIAL · {nome}: não dá para calcular sem o OFX do primeiro mês")
+            continue
+        novo_dia, novo = calculadas[0]
+        try:
+            atual = valor_br(valor)
+        except InvalidOperation:
+            avisos.append(f"SALDO INICIAL ILEGÍVEL · {nome}: {valor!r} em contas.csv; pelo OFX, {brl(novo)} em {novo_dia.isoformat()}")
+            continue
+        do_programa = bool(valor) and any((d.isoformat(), v) == (dia, atual) for d, v in calculadas)
+        if not valor or (do_programa and novo_dia.isoformat() < dia):  # entrou um mês mais antigo: a abertura anda para trás
+            c.update(saldo_inicial=f"{novo:.2f}", data_saldo_inicial=novo_dia.isoformat())
+            mudou = True
+            avisos.append(f"Saldo inicial · {nome}: {brl(novo)} em {novo_dia.isoformat()}, calculado pelo OFX")
+        elif atual != novo and (not dia or dia >= novo_dia.isoformat()):
+            avisos.append(f"SALDO INICIAL DIFERENTE · {nome}: cadastrado {brl(atual)}{f' em {dia}' if dia else ''}; pelo OFX, {brl(novo)} em {novo_dia.isoformat()}")
+    if mudou:
+        ARQ.gravar(CADASTROS / ARQ.arquivo("contas.csv"), list(contas[0]), contas)
+    return avisos
 
 
 def brl(v: Decimal | None) -> str:
@@ -198,7 +249,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ate")
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
-    imprimir(importar(a.de, a.ate))
+    totais = importar(a.de, a.ate)
+    imprimir(totais)
+    print(*gravar_saldo_inicial(totais), sep="\n")
     n = folha.gerar()
     print(f"Ajuste de folha (consignado descontado do salário, gerado de dividas.csv): {n} lançamentos")
     n, juros = juros_cartao.gerar()

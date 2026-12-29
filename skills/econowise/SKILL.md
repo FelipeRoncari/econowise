@@ -57,24 +57,36 @@ A pessoa quer ver todas as perguntas: mostrar `docs/perguntas.md`.
    - Não trocar o formato de um mês já importado: a descrição muda, e as confirmações daquele mês se perdem.
 5. `importar.py`. Mostrar os totais por arquivo.
 6. "Saldo confere: NÃO": `pergunta:saldo_nao_confere`.
-7. Bloco "CONFIRMAR COM VOCÊ": `pergunta:receita_fora_do_padrao`, item por item.
+7. O saldo inicial da conta sai do OFX, sozinho: diga o valor e a data à pessoa. "SEM SALDO INICIAL" ou "SALDO INICIAL DIFERENTE": `pergunta:saldo_inicial`, e a resposta vai em `saldo_inicial` e `data_saldo_inicial` de `contas.csv`.
+8. Bloco "CONFIRMAR COM VOCÊ": `pergunta:receita_fora_do_padrao`, item por item.
 
 Pronto quando todo arquivo foi importado ou tem um motivo dito à pessoa, e nenhum aviso ficou sem resposta.
 
 ## Classificar
 
-Ordem no importador: confirmação da pessoa, depois regra, depois "para classificar".
+Ordem no importador: confirmação da pessoa, depois regra, depois "para classificar". Os comandos abaixo agrupam, conferem e gravam; não escreva script para isso.
 
-1. Agrupar os pendentes por descrição, do maior valor para o menor. `pergunta:classificar_lote`, em lotes de até 10, sempre com uma sugestão e o motivo.
-2. Gravar: `confirmar.py --tipo <tipo> --categoria "<c>" --subcategoria "<s>" --id <uuid> --obs "<motivo>"`. `<tipo>` é sempre `receita`, `despesa`, `movimentacao` ou `investimento`, em qualquer idioma. Use `--descricao "<nome>"` para trocar o nome exibido.
-3. `pergunta:virar_regra`, se vai se repetir. A regra fica em `regras.csv`: `contem` (vários textos com " + "), `valor` opcional (exato ou faixa) e maior `prioridade` primeiro. Reimportar e rodar `auditar_regras.py --desde <hoje>` para ver se a regra pegou algo errado.
+1. `pendentes.py` junta o que falta por loja ou pessoa, em três blocos, com um código por grupo. `pendentes.py --codigo <código>` mostra cada lançamento.
+2. **Dinheiro de conta da própria pessoa ou da empresa dela:** `pergunta:dinheiro_de_conta_sua`. O que a empresa paga ao dono é renda, a não ser que os extratos da empresa também sejam importados. `confirmar.py` recusa entrada como "Entre contas próprias" sem a saída na outra conta.
+3. **UM POR UM:** `pergunta:classificar_item`, uma pergunta por grupo, até 4 por rodada. Nome de pessoa não diz o que foi pago: pergunte sem sugerir.
+4. **LOTE:** `pergunta:classificar_lote`, uma pergunta por lote de até 5, com o motivo de cada sugestão. "Antes:" na lista é um motivo; "parece loja de roupa" também; sem motivo, o item vai para `pergunta:classificar_item`.
+5. **MIÚDOS:** mostre a lista com a sugestão de cada um e faça a `pergunta:classificar_miudos`.
+6. Grave a cada rodada, só o que foi respondido. `confirmar.py --lote -` lê uma linha por grupo, com a quantidade e a soma que a pessoa viu:
+
+   ```
+   código | quantidade | soma | tipo | categoria | subcategoria | motivo
+   ```
+
+   `tipo` é `receita`, `despesa`, `movimentacao` ou `investimento`, em qualquer idioma. "NADA GRAVADO": corrija a linha apontada e repita o lote. Para parte de um grupo ou para trocar o nome exibido, use `--id <uuid>` e `--descricao "<nome>"`.
+7. `pergunta:virar_regra`, só para o que a pessoa respondeu no passo 3 e se repete. `regra.py --contem "<texto>" --tipo <tipo> --categoria "<c>" --subcategoria "<s>"` mostra o que a regra pega; com `--aplicar`, grava. Depois, `importar.py`.
+   - `--contem` aceita vários textos com " + ", e `--valor` um valor exato ou uma faixa.
    - Evitar palavra curta ou nome de banco: "Mercado" também pega "Mercado Pago"; "Bar" pega "Barbara".
-   - Pix ou transferência para pessoas: perguntar sempre.
-4. Nada serve: `pergunta:nova_subcategoria`. Criar com `taxonomia.py criar despesa|receita --categoria "<c>" --nome "<n>" --periodicidade "<p>" --descricao "<o que entra>"`, mais `--segmento "<s>"` e, se for custo de vida, `--essencial` (despesa) ou `--tipo-renda "<t>"` (receita). Depois, confirmar o lançamento nela.
+   - Pix ou transferência para pessoa vira regra só quando é sempre o mesmo motivo, como aluguel.
+8. Nada serve: `pergunta:nova_subcategoria`. Criar com `taxonomia.py criar despesa|receita --categoria "<c>" --nome "<n>" --periodicidade "<p>" --descricao "<o que entra>"`, mais `--segmento "<s>"` e, se for custo de vida, `--essencial` (despesa) ou `--tipo-renda "<t>"` (receita). Depois, confirmar o lançamento nela.
    - Categorias são fixas: o item novo entra numa que já existe.
    - Compra única e sem par vai em Outras despesas; subcategoria nova é para o que se repete.
 
-Pronto quando não sobra nenhum `para_classificar`.
+Pronto quando `pendentes.py` só mostra o que espera o extrato de outra conta. Termine com `pendentes.py --resumo`: diga a renda e a despesa de cada mês e quanto ficou em Outras despesas.
 
 ## Cadastrar
 

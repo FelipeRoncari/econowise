@@ -2,7 +2,7 @@
 
 <!-- Gerado por extracao/gates.py a partir de gates.json. Não editar à mão. -->
 
-As 31 perguntas que o EconoWise faz, quando aparecem e para onde cada resposta leva. Amarelo = você decide. Borda vermelha = o próprio Claude Code pede a sua autorização na tela.
+As 34 perguntas que o EconoWise faz, quando aparecem e para onde cada resposta leva. Amarelo = você decide. Borda vermelha = o próprio Claude Code pede a sua autorização na tela.
 
 Toda pergunta com opções aceita também uma resposta escrita. Onde ela é importante, a tabela diz o que escrever em *Campo de texto*.
 
@@ -59,15 +59,16 @@ flowchart TD
   moeda -- "Dólar americano (US$)" --> bancos
   moeda -- "Libra (£)" --> bancos
   moeda -- "Campo de texto" --> bancos
-  bancos[/"Em quais bancos você tem conta?"/]
+  bancos[/"Em quais bancos você tem conta no seu nome?"/]
   bancos -- "Nubank" --> cartoes
   bancos -- "Itaú" --> cartoes
   bancos -- "Bradesco" --> cartoes
   bancos -- "Santander" --> cartoes
   bancos -- "Campo de texto" --> cartoes
-  cartoes[/"Quais cartões de crédito você usa, e em que dia cada um fecha e vence?"/]
+  cartoes[/"De quais bancos são os cartões de crédito que você usa?"/]
+  cartoes -- "Nubank" --> renda
+  cartoes -- "Itaú" --> renda
   cartoes -- "Não uso cartão" --> renda
-  cartoes -- "Uso, mas não sei os dias" --> renda
   cartoes -- "Campo de texto" --> renda
   renda[/"De onde vem a sua renda, e com que nome ela aparece no extrato?"/]
   renda -- "Salário" --> itens_do_pais_c
@@ -77,19 +78,15 @@ flowchart TD
   renda -- "Campo de texto" --> itens_do_pais_c
   itens_do_pais_c{"O país não é o Brasil?"}
   itens_do_pais_c -- Sim --> itens_do_pais
-  itens_do_pais_c -- Não --> saldo_inicial
+  itens_do_pais_c -- Não --> fase_importar
   itens_do_pais[/"Estes são os impostos, benefícios, contas e investimentos do seu país que já deixei prontos. Falta ou sobra algum?"/]
-  itens_do_pais -- "Está completo" --> saldo_inicial
-  itens_do_pais -- "Não sei agora" --> saldo_inicial
-  itens_do_pais -- "Campo de texto" --> saldo_inicial
-  saldo_inicial[/"Qual era o saldo da conta no dia anterior ao primeiro extrato?"/]
-  saldo_inicial -- "Estava zerada" --> fase_importar
-  saldo_inicial -- "Não sei agora" --> fase_importar
-  saldo_inicial -- "Campo de texto" --> fase_importar
+  itens_do_pais -- "Está completo" --> fase_importar
+  itens_do_pais -- "Não sei agora" --> fase_importar
+  itens_do_pais -- "Campo de texto" --> fase_importar
   fim([Fim])
   fase_importar(["Fase: Importar"])
   classDef pessoa fill:#fde68a,stroke:#b45309,color:#111827
-  class idioma,idioma_portugues,privacidade,instalar_ferramentas,idioma_arquivos,nome,pais,moeda,bancos,cartoes,renda,itens_do_pais,saldo_inicial pessoa
+  class idioma,idioma_portugues,privacidade,instalar_ferramentas,idioma_arquivos,nome,pais,moeda,bancos,cartoes,renda,itens_do_pais pessoa
 ```
 
 | Pergunta | Respostas | Parado até responder | Quem segura |
@@ -102,11 +99,10 @@ flowchart TD
 | Que nome o dashboard deve mostrar? | **O nome deste computador**: Usa o nome da conta do sistema; dizer qual é<br>**Nenhum**: O dashboard fica sem nome<br>**Campo de texto** (o nome ou apelido): Grava em perfil.csv | Criar a pasta de dados | Conversa |
 | As subcategorias, os impostos e os tipos de investimento saem do país, e isso não muda depois. Em que país você mora? | **Brasil**: Lista brasileira; esconde o CPF<br>**Portugal**: Lista portuguesa; esconde também o NIF<br>**Estados Unidos**: Lista americana; esconde também o SSN<br>**Reino Unido**: Lista britânica; esconde também o National Insurance<br>**Campo de texto** (outro país, pelo nome; ex.: Espanha, França, México): Sem lista própria: avisa que começa com itens neutros, que o documento do país não é escondido e que vai perguntar o que falta | Criar a pasta de dados | Conversa |
 | Em qual moeda estão os seus extratos? | **Real (R$)**: Valores em R$<br>**Euro (€)**: Valores em €<br>**Dólar americano (US$)**: Valores em US$<br>**Libra (£)**: Valores em £<br>**Campo de texto** (outra moeda, pelo nome ou código; ex.: peso mexicano, CAD, CHF): Confirma o código da moeda e grava em perfil.csv | Mostrar valores no dashboard e ler arquivos | Conversa |
-| Em quais bancos você tem conta? | **Nubank**: Cadastra a conta<br>**Itaú**: Cadastra a conta<br>**Bradesco**: Cadastra a conta<br>**Santander**: Cadastra a conta<br>**Campo de texto** (todos os seus bancos, inclusive os da lista; ex.: Nubank, Inter e Caixa): Cadastra uma conta para cada um | Cadastrar as contas | Conversa |
-| Quais cartões de crédito você usa, e em que dia cada um fecha e vence? | **Não uso cartão**: Segue sem cartão<br>**Uso, mas não sei os dias**: Cadastra e pergunta os dias ao importar a primeira fatura<br>**Campo de texto** (banco, dia que fecha e dia que vence; ex.: Nubank fecha 3 vence 10, Inter fecha 20 vence 27): Cadastra cada cartão com os dias | Cadastrar os cartões | Conversa |
-| De onde vem a sua renda, e com que nome ela aparece no extrato? | **Salário**: Procura o nome no extrato e confirma ao importar<br>**Autônomo ou PJ**: Procura o nome no extrato e confirma ao importar<br>**Aposentadoria ou pensão**: Procura o nome no extrato e confirma ao importar<br>**Aluguel ou outra**: Procura o nome no extrato e confirma ao importar<br>**Campo de texto** (cada fonte e o nome no extrato; ex.: salário aparece como EMPRESA X LTDA, aluguel vem por Pix do inquilino): Vira regra de receita na primeira importação | Separar renda de transferência entre contas suas | Conversa |
+| Em quais bancos você tem conta no seu nome? | **Nubank**: Cadastra a conta<br>**Itaú**: Cadastra a conta<br>**Bradesco**: Cadastra a conta<br>**Santander**: Cadastra a conta<br>**Campo de texto** (todos os seus bancos, inclusive os da lista; ex.: Nubank, Inter e Caixa): Cadastra uma conta para cada um | Cadastrar as contas | Conversa |
+| De quais bancos são os cartões de crédito que você usa? | **Nubank**: Cadastra o cartão<br>**Itaú**: Cadastra o cartão<br>**Não uso cartão**: Segue sem cartão<br>**Campo de texto** (todos os bancos dos seus cartões, inclusive os da lista; ex.: Nubank e Inter): Cadastra um cartão para cada um | Cadastrar os cartões | Conversa |
+| De onde vem a sua renda, e com que nome ela aparece no extrato? | **Salário**: Procura o nome no extrato e confirma ao importar<br>**Autônomo ou PJ**: O que a empresa da própria pessoa paga a ela é renda. Procura o nome no extrato e confirma ao importar<br>**Aposentadoria ou pensão**: Procura o nome no extrato e confirma ao importar<br>**Aluguel ou outra**: Procura o nome no extrato e confirma ao importar<br>**Campo de texto** (cada fonte e o nome no extrato; ex.: salário aparece como EMPRESA X LTDA, aluguel vem por Pix do inquilino): Vira regra de receita na primeira importação | Separar renda de transferência entre contas suas | Conversa |
 | Estes são os impostos, benefícios, contas e investimentos do seu país que já deixei prontos. Falta ou sobra algum? | **Está completo**: Segue; item novo pode ser criado a qualquer momento<br>**Não sei agora**: Segue e pergunta quando um lançamento não couber em nenhum item<br>**Campo de texto** (o que falta ou sobra, e para que serve; ex.: falta o imposto da igreja, descontado todo mês; não uso PPR): Mostra onde cada item novo vai ficar, confirma e cria ou tira com taxonomia.py | Criar ou tirar item do país | Conversa |
-| Qual era o saldo da conta no dia anterior ao primeiro extrato? | **Estava zerada**: Grava saldo zero em contas.csv<br>**Não sei agora**: Segue sem o saldo e avisa que o total da conta fica incompleto<br>**Campo de texto** (o valor e a data; ex.: 1.234,56 em 31/12/2025): Grava saldo e data em contas.csv | Mostrar o saldo certo da conta no dashboard | Conversa |
 
 ## Importar
 
@@ -152,10 +148,17 @@ flowchart TD
   conferir_previa -- "Não consigo conferir" --> saldo_nao_confere_c
   saldo_nao_confere_c{"Aparece 'Saldo confere: NÃO'?"}
   saldo_nao_confere_c -- Sim --> saldo_nao_confere
-  saldo_nao_confere_c -- Não --> receita_fora_do_padrao_c
+  saldo_nao_confere_c -- Não --> saldo_inicial_c
   saldo_nao_confere[/"O saldo deste mês não fecha: falta um mês ou um lançamento. Como seguimos?"/]
   saldo_nao_confere -- "Procurar o que falta" --> arquivos_e_periodo
-  saldo_nao_confere -- "Seguir assim mesmo" --> receita_fora_do_padrao_c
+  saldo_nao_confere -- "Seguir assim mesmo" --> saldo_inicial_c
+  saldo_inicial_c{"Aparece 'SEM SALDO INICIAL' ou 'SALDO INICIAL DIFERENTE'?"}
+  saldo_inicial_c -- Sim --> saldo_inicial
+  saldo_inicial_c -- Não --> receita_fora_do_padrao_c
+  saldo_inicial[/"Qual era o saldo da conta no dia anterior ao primeiro extrato?"/]
+  saldo_inicial -- "Estava zerada" --> receita_fora_do_padrao_c
+  saldo_inicial -- "Não sei agora" --> receita_fora_do_padrao_c
+  saldo_inicial -- "Campo de texto" --> receita_fora_do_padrao_c
   receita_fora_do_padrao_c{"Aparece 'CONFIRMAR COM VOCÊ' na importação?"}
   receita_fora_do_padrao_c -- Sim --> receita_fora_do_padrao
   receita_fora_do_padrao_c -- Não --> fase_classificar
@@ -166,7 +169,7 @@ flowchart TD
   apagar_dados(["A qualquer momento: Isto pode apagar ou trocar arquivos da sua pasta de dados. Autoriza?"])
   fase_classificar(["Fase: Classificar"])
   classDef pessoa fill:#fde68a,stroke:#b45309,color:#111827
-  class arquivos_e_periodo,conferir_inventario,conflito,arquivo_desconhecido,moeda_diferente,ordem_da_data,conferir_previa,saldo_nao_confere,receita_fora_do_padrao pessoa
+  class arquivos_e_periodo,conferir_inventario,conflito,arquivo_desconhecido,moeda_diferente,ordem_da_data,conferir_previa,saldo_nao_confere,saldo_inicial,receita_fora_do_padrao pessoa
   classDef trava fill:#fde68a,stroke:#b91c1c,stroke-width:4px,color:#111827
   class conferir_previa trava
 ```
@@ -181,19 +184,44 @@ flowchart TD
 | Neste arquivo não dá para saber se o dia vem antes do mês. 05/11 é que dia? | **5 de novembro**: Lê como dia/mês, só neste arquivo<br>**11 de maio**: Lê como mês/dia, só neste arquivo<br>**Não sei**: Não copia; o arquivo fica de fora até saber | Ler o arquivo | Programa |
 | O total da prévia é igual ao que aparece no app do seu banco? | **É igual**: Copia o arquivo para a pasta de dados<br>**É diferente**: Não copia; pede o arquivo em OFX ou CSV<br>**Não consigo conferir**: Não copia; o arquivo fica de fora até conferir | adicionar.py --aplicar | Autorização na tela |
 | O saldo deste mês não fecha: falta um mês ou um lançamento. Como seguimos? | **Procurar o que falta**: Compara os meses e pede o arquivo que falta<br>**Seguir assim mesmo**: Segue e avisa, em cada total, que o mês está incompleto | Classificar e gerar sugestões com número errado | Conversa |
+| Qual era o saldo da conta no dia anterior ao primeiro extrato? | **Estava zerada**: Grava saldo zero em contas.csv<br>**Não sei agora**: Segue sem o saldo e avisa que o total da conta fica incompleto<br>**Campo de texto** (o valor e a data; ex.: 1.234,56 em 31/12/2025): Grava saldo e data em contas.csv | Mostrar o saldo certo da conta no dashboard | Programa |
 | Esta receita está diferente dos outros meses. Está certa? | **Está certa**: Grava o texto exato do aviso em avisos_confirmados.csv<br>**Está na categoria errada**: Corrige com confirmar.py<br>**Não reconheço**: Vai para Outras receitas, com a observação "não identificado" | Tirar o aviso da lista | Programa |
 
 ## Classificar
 
 ```mermaid
 flowchart TD
-  classificar_lote_c{"Há lançamento sem categoria?"}
+  dinheiro_de_conta_sua_c{"Entrou dinheiro de uma conta da própria pessoa ou da empresa dela, e essa conta não foi importada?"}
+  dinheiro_de_conta_sua_c -- Sim --> dinheiro_de_conta_sua
+  dinheiro_de_conta_sua_c -- Não --> classificar_item_c
+  dinheiro_de_conta_sua[/"Este dinheiro veio de uma conta sua que não está no EconoWise. Como conto?"/]
+  dinheiro_de_conta_sua -- "Conta como renda" --> classificar_item
+  dinheiro_de_conta_sua -- "É transferência, e vou importar a outra conta" --> classificar_item_c
+  dinheiro_de_conta_sua -- "É dinheiro que eu já tinha guardado" --> classificar_item_c
+  dinheiro_de_conta_sua -- "Campo de texto" --> classificar_item
+  classificar_item_c{"Há grupo em UM POR UM?"}
+  classificar_item_c -- Sim --> classificar_item
+  classificar_item_c -- Não --> classificar_lote_c
+  classificar_item[/"O que é este lançamento?"/]
+  classificar_item -- "Primeira subcategoria provável" --> classificar_lote_c
+  classificar_item -- "Segunda subcategoria provável" --> classificar_lote_c
+  classificar_item -- "Não reconheço" --> classificar_lote_c
+  classificar_item -- "Campo de texto" --> classificar_lote_c
+  classificar_lote_c{"Há LOTE?"}
   classificar_lote_c -- Sim --> classificar_lote
-  classificar_lote_c -- Não --> nova_subcategoria_c
-  classificar_lote[/"Sugiro estas categorias para o lote. Posso gravar?"/]
-  classificar_lote -- "Gravar todas" --> nova_subcategoria_c
-  classificar_lote -- "Corrigir algumas" --> classificar_lote
-  classificar_lote -- "Não reconheço" --> nova_subcategoria_c
+  classificar_lote_c -- Não --> classificar_miudos_c
+  classificar_lote[/"Estes até 5 itens estão certos?"/]
+  classificar_lote -- "Todos certos" --> classificar_miudos_c
+  classificar_lote -- "Algum está errado" --> classificar_item
+  classificar_lote -- "Não reconheço algum" --> classificar_miudos_c
+  classificar_lote -- "Campo de texto" --> classificar_miudos_c
+  classificar_miudos_c{"Há MIÚDOS?"}
+  classificar_miudos_c -- Sim --> classificar_miudos
+  classificar_miudos_c -- Não --> nova_subcategoria_c
+  classificar_miudos[/"Estes são os menores valores, com a categoria que sugiro para cada um. Estão certos?"/]
+  classificar_miudos -- "Todos certos" --> nova_subcategoria_c
+  classificar_miudos -- "Quero ver de 5 em 5" --> classificar_lote
+  classificar_miudos -- "Campo de texto" --> nova_subcategoria_c
   nova_subcategoria_c{"Nenhuma subcategoria serve para o lançamento?"}
   nova_subcategoria_c -- Sim --> nova_subcategoria
   nova_subcategoria_c -- Não --> virar_regra_c
@@ -201,22 +229,25 @@ flowchart TD
   nova_subcategoria -- "Criar a sugerida" --> virar_regra_c
   nova_subcategoria -- "Usar a mais próxima" --> virar_regra_c
   nova_subcategoria -- "Campo de texto" --> nova_subcategoria
-  virar_regra_c{"O lançamento deve se repetir?"}
+  virar_regra_c{"Um grupo respondido em classificar_item se repete?"}
   virar_regra_c -- Sim --> virar_regra
   virar_regra_c -- Não --> fase_mercado
-  virar_regra[/"Quer que eu classifique este sempre assim, sem perguntar?"/]
-  virar_regra -- "Sempre assim" --> fase_mercado
-  virar_regra -- "Só desta vez" --> fase_mercado
+  virar_regra[/"Quais destes quer que eu classifique sempre assim, sem perguntar?"/]
+  virar_regra -- "Uma opção por regra" --> fase_mercado
+  virar_regra -- "Nenhuma" --> fase_mercado
   fase_mercado(["Fase: Atualizar mercado"])
   classDef pessoa fill:#fde68a,stroke:#b45309,color:#111827
-  class classificar_lote,nova_subcategoria,virar_regra pessoa
+  class dinheiro_de_conta_sua,classificar_item,classificar_lote,classificar_miudos,nova_subcategoria,virar_regra pessoa
 ```
 
 | Pergunta | Respostas | Parado até responder | Quem segura |
 |---|---|---|---|
-| Sugiro estas categorias para o lote. Posso gravar? | **Gravar todas**: Grava as sugestões do lote<br>**Corrigir algumas**: Grava as certas e refaz as outras<br>**Não reconheço**: Vai para Outras despesas ou Outras receitas, com a observação "não identificado" | confirmar.py | Conversa |
+| Este dinheiro veio de uma conta sua que não está no EconoWise. Como conto? | **Conta como renda**: Pergunta que renda é e grava como receita<br>**É transferência, e vou importar a outra conta**: Fica pendente até o extrato da outra conta entrar<br>**É dinheiro que eu já tinha guardado**: Grava como transferência, com --ja-era-meu; não entra na renda<br>**Campo de texto** (o que é, se não for nenhuma das três): Classifica pelo que a pessoa disse | Gravar uma entrada como transferência entre contas próprias | Programa |
+| O que é este lançamento? | **Primeira subcategoria provável**: Grava o grupo nela<br>**Segunda subcategoria provável**: Grava o grupo nela<br>**Não reconheço**: Vai para Outras despesas ou Outras receitas, com a observação "não identificado"<br>**Campo de texto** (o que foi, nas suas palavras; ex.: conserto do carro, presente para a minha irmã): Mostra a subcategoria escolhida e grava | Gravar o grupo com confirmar.py | Conversa |
+| Estes até 5 itens estão certos? | **Todos certos**: Grava o lote; quantidade e soma têm de bater com o que foi mostrado<br>**Algum está errado**: Pergunta qual e o que é; grava os outros<br>**Não reconheço algum**: Pergunta qual; ele vai para Outras despesas, com a observação "não identificado", e os outros são gravados<br>**Campo de texto** (o que corrigir; ex.: a segunda é presente): Corrige o que foi escrito e grava o lote | Gravar o lote com confirmar.py --lote | Conversa |
+| Estes são os menores valores, com a categoria que sugiro para cada um. Estão certos? | **Todos certos**: Grava a lista<br>**Quero ver de 5 em 5**: Pergunta em lotes de 5<br>**Campo de texto** (o que corrigir; ex.: a padaria é lanche do trabalho): Corrige o que foi escrito e grava o resto | Gravar os miúdos com confirmar.py --lote | Conversa |
 | Nenhuma subcategoria serve para este lançamento. Crio uma nova? | **Criar a sugerida**: Cria com taxonomia.py e classifica nela<br>**Usar a mais próxima**: Classifica na que já existe<br>**Campo de texto** (outro nome ou outra categoria): Mostra como fica e pergunta de novo | taxonomia.py criar | Conversa |
-| Quer que eu classifique este sempre assim, sem perguntar? | **Sempre assim**: Cria a regra, reimporta e mostra o que ela pegou<br>**Só desta vez**: Fica gravado só neste lançamento | Criar linha em regras.csv | Conversa |
+| Quais destes quer que eu classifique sempre assim, sem perguntar? | **Uma opção por regra**: Cria a regra marcada, reimporta e mostra o que ela pegou<br>**Nenhuma**: Fica gravado só nestes lançamentos | Criar regra com regra.py --aplicar | Conversa |
 
 ## Atualizar mercado
 

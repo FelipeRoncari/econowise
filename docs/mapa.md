@@ -64,8 +64,9 @@ flowchart TD
   J --> K[Classificar]
   K --> L{Saldo confere com o banco?}
   L -- Não --> M[/Investigar mês ou lançamento faltando/]
-  L -- Sim --> N{Sobrou item sem categoria?}
-  N -- Sim --> O[/Perguntar em lotes/]
+  L -- Sim --> SI[Calcular o saldo inicial pelo OFX]
+  SI --> N{Sobrou item sem categoria?}
+  N -- Sim --> O[/Perguntar: incertos um a um, o resto até 5 por vez/]
   O --> K
   N -- Não --> P[Atualizar mercado e carteira]
   P --> S[Gerar sugestões da IA]
@@ -87,14 +88,20 @@ flowchart TD
   T --> Z
   C -- Não --> D{Alguma regra combina?}
   D -- Sim, maior prioridade --> Z
-  D -- Não --> E[/Para classificar: perguntar/]
-  E --> F[Confirmação gravada por id]
-  F --> Z
-  F --> G{Vai se repetir?}
-  G -- Sim --> H[Criar regra]
+  D -- Não --> P[Juntar por loja ou pessoa]
+  P --> Q{Entrada, pessoa, repete ou pesa no total?}
+  Q -- Sim --> E1[/Uma pergunta por grupo/]
+  Q -- Não --> E2[/Até 5 grupos por pergunta; os menores, numa lista/]
+  E1 --> F{Quantidade e soma batem com o que a pessoa viu?}
+  E2 --> F
+  F -- Não --> X[Nada é gravado]
+  F -- Sim --> G[Confirmação gravada por id]
+  G --> Z
+  E1 --> R{Vai se repetir?}
+  R -- Sim --> H[/Criar a regra?/]
   H -.-> D
   classDef pessoa fill:#fde68a,stroke:#b45309,color:#111827
-  class E pessoa
+  class E1,E2,H pessoa
 ```
 
 ## 4. Dados: o que alimenta cada página

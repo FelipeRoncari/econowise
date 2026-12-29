@@ -2,7 +2,7 @@
 
 Suas finanças organizadas numa conversa com o Claude Code. Você baixa os extratos e as faturas do banco; o EconoWise importa, classifica com a sua ajuda e mostra tudo num dashboard.
 
-> Versão 0.1, em teste. Confira sempre os totais com o app do seu banco. Não é aconselhamento financeiro.
+> Versão 0.2, em teste. Confira sempre os totais com o app do seu banco. Não é aconselhamento financeiro.
 
 ## Instalar
 
@@ -13,7 +13,16 @@ Precisa do [Claude Code](https://code.claude.com/docs) e do [uv](https://docs.as
 /plugin install econowise@econowise
 ```
 
+Se a sua tela não aceitar `/plugin` (como em algumas extensões de editor), rode no terminal e abra o Claude Code de novo:
+
+```
+claude plugin marketplace add FelipeRoncari/econowise
+claude plugin install econowise@econowise
+```
+
 Depois, escreva: **"configurar o econowise"**.
+
+**O aviso da instalação:** o Claude Code avisa que plugins podem rodar programas no seu computador. O aviso é o mesmo para qualquer plugin. No caso do EconoWise, o programa automático ("hook") é [extracao/guarda.py](extracao/guarda.py): antes de um comando que toca nos seus dados, ele pede a sua autorização ou recusa. Ele nunca autoriza nada por você, não muda arquivos e não envia nada para a internet.
 
 **Atualizações:** abra `/plugin`, entre em *Marketplaces*, escolha `econowise` e ligue a atualização automática. Ela vem desligada.
 
@@ -60,7 +69,7 @@ Peça **"gerar sugestões do mês"**. O programa calcula os fatos do último mê
 
 ## Você decide
 
-O EconoWise para e pergunta antes de copiar, trocar ou classificar. O [mapa das perguntas](docs/perguntas.md) mostra todas, quando aparecem e para onde cada resposta leva.
+O EconoWise para e pergunta antes de copiar, trocar ou classificar. O que é incerto vem numa pergunta só para ele; o resto, em grupos de até 5, com o motivo de cada sugestão. Os menores valores vêm numa lista única, que você também pode ver de 5 em 5. Regra automática só nasce do que você respondeu item a item. O [mapa das perguntas](docs/perguntas.md) mostra todas, quando aparecem e para onde cada resposta leva.
 
 Em duas situações o próprio Claude Code pede a sua autorização na tela: copiar um arquivo que só passou por prévia e apagar ou trocar arquivos da sua pasta de dados. O plugin também recusa editar os originais, ler um original sem esconder os documentos e escrever a senha do PDF na conversa. É uma segunda barreira, que lê o texto do comando e não pega todos os casos: mantenha o backup.
 
