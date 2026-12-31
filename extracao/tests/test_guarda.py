@@ -116,6 +116,21 @@ def test_powershell(c):
     'uv run python regra.py --tirar --contem "MERCADO" --soltar --aplicar',
     f'uv run python mascara.py "{D}/brutos/Faturas/a.csv" | head -20',
     '[ -n "$ECONOWISE_PDF_SENHA" ] && echo definida',
+    f"git status --short | grep '{NOME}/'",
+    f"git ls-files | grep -E '{NOME}/|docs/'",
+    f"grep -rn '{NOME}/brutos' docs",
+    'grep -rn "importar.main\\|importar" extracao docs | head -5',
+    "grep -rnoE '[A-Z]{3,}( [A-Z]{2,})*' docs/*.md",
+    "grep -rn uber . --include='*.py'",
+    f"grep -rn uber --exclude-dir={{node_modules,{NOME}}} .",
+    "find . -name '*.py' | xargs grep uber",
+    f"ls {D}/brutos | grep 2026",
+    f"cd {D}/brutos && ls | grep nubank | head -n 5",
+    f"find {D}/brutos -type f | xargs ls -la",
+    f"find {D}/brutos -type f -exec md5sum {{}} \\;",
+    f'for f in {D}/brutos/*.csv; do uv run python mascara.py "$f" | grep -iE "saldo|total"; done',
+    f'X=$(uv run python mascara.py "{D}/brutos/a.csv"); grep saldo <<< "$X"',
+    f"python - <<'EOF'\ntexto = open('CLAUDE.md').read()\nprint('Os originais ficam em {NOME}/brutos/' in texto)\nEOF",
 ])
 def test_uso_normal_passa(c):
     assert rodar(c, ACIMA) is None
@@ -156,9 +171,50 @@ def test_senha_nao_passa_pela_conversa(c):
     f"grep -rn uber {D}/brutos",
     f"grep -rn uber {D}",
     f"Get-Content {D}/brutos/a.ofx | Select-Object -First 5",
+    f'grep -iE "saldo|total" {D}/brutos/a.csv',
+    f"awk -F';' '{{print $2}}' {D}/brutos/a.csv",
+    f"iconv -f latin1 {D}/brutos/a.csv",
+    f'for f in {D}/brutos/*.csv; do echo "$f"; head -3 "$f"; done',
+    f'cd {D}/brutos && for f in *.csv; do head -3 "$f"; done',
+    f'F="{D}/brutos/a.csv" && head -5 "${{F}}"',
+    f"find {D}/brutos -name '*.csv' -print0 | xargs -0 -n 1 head -3",
+    f"find {D}/brutos -name '*.csv' -exec head -3 {{}} \\;",
+    f'find {D}/brutos -name "*.csv" | while read -r f; do head -3 "$f"; done',
+    f'X=$(cat {D}/brutos/a.csv); echo "$X"',
+    f'while read -r l; do echo "$l"; done < {D}/brutos/a.csv',
+    f"python -c \"print(open('{D}/brutos/a.csv').read())\"",
+    f"uv run python - <<'EOF'\nfor l in open('{D}/brutos/a.csv'):\n    print(l)\nEOF",
 ])
 def test_original_so_com_cpf_escondido(c):
     assert rodar(c) == "deny"
+
+
+@pytest.mark.parametrize("c", [
+    f"Get-ChildItem {D}/brutos -Recurse | Get-Content",
+    f"Get-ChildItem {D}/brutos -Recurse | Select-String saldo",
+    f"Get-ChildItem {D}/brutos | ForEach-Object {{ Get-Content $_.FullName -TotalCount 3 }}",
+    f"foreach ($f in Get-ChildItem {D}/brutos) {{ Get-Content $f.FullName }}",
+    f"$f = '{D}/brutos/a.csv'; Get-Content $f",
+    f"Select-String -Path {D}/brutos/a.csv -Pattern saldo",
+    f"[System.IO.File]::ReadAllText('{D}/brutos/a.csv')",
+])
+def test_original_no_powershell(c):
+    assert rodar(c, "C:/outra", "PowerShell") == "deny"
+
+
+@pytest.mark.parametrize("c", [
+    f"uv run python mascara.py '{D}/brutos/a.csv' | Select-String saldo",
+    f"Get-ChildItem {D}/brutos -Recurse -Name | Select-String nubank",
+    f"Get-Content {D}/lancamentos/a.csv | Select-String saldo",
+])
+def test_powershell_normal_passa(c):
+    assert rodar(c, ACIMA, "PowerShell") is None
+
+
+@pytest.mark.parametrize("c", ["grep -rn uber .", "grep -rn uber", "find . -name '*.csv' | xargs head -2", "grep -rn uber . --include='*.csv'"])
+def test_busca_a_partir_de_cima_chega_no_original(c):
+    assert rodar(c, ACIMA) == "deny"
+    assert rodar(c, "/outra/pasta") is None
 
 
 def test_ferramentas_de_arquivo():
@@ -174,6 +230,20 @@ def test_ferramentas_de_arquivo():
     assert usar(DADOS / "brutos" / "a.pdf", "Read") == "deny"
     assert usar(DADOS / "brutos", "Grep", "path") == "deny"
     assert usar(DADOS / "lancamentos" / "a.csv", "Read") is None  # já vem com o CPF escondido
+
+
+@pytest.mark.parametrize("ignorada", [True, False])
+def test_ferramenta_grep(ignorada, monkeypatch):
+    monkeypatch.setattr(guarda, "_ignorada", lambda: ignorada)  # no app, dados/ está no .gitignore
+
+    def buscar(pasta, **mais):
+        r = guarda.decidir(dict(tool_name="Grep", tool_input=dict(pattern="uber", output_mode="content", path=pasta, **mais), cwd=ACIMA))
+        return r and r[0]
+
+    assert buscar(D) == buscar(f"{D}/brutos") == buscar(D, glob="*.csv") == "deny"
+    assert buscar(None) == buscar(ACIMA) == (None if ignorada else "deny")
+    assert buscar(f"{D}/lancamentos") is None and buscar(None, glob="*.py") is None and buscar(D, glob="lancamentos/*.csv") is None
+    assert guarda.decidir(dict(tool_name="Grep", tool_input=dict(pattern="uber", path=D), cwd=ACIMA)) is None  # só os nomes
 
 
 def test_pasta_do_plugin_instalado(monkeypatch, tmp_path):
