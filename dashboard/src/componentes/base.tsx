@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AlertTriangle, ChevronDown, Info } from 'lucide-react'
 import { AGRUPAMENTOS, type Agrupamento } from '@/lib/periodos'
 import { formatarPct, formatarVariacao } from '@/lib/formato'
 import { t } from '@/lib/idioma'
@@ -72,7 +73,16 @@ export function SeletorAgrupamento({
   )
 }
 
-export function Legenda({ itens }: { itens: { nome: string; cor: string; tracejado?: boolean }[] }) {
+export type ItemLegenda = { nome: string; cor: string; tracejado?: boolean; padrao?: 'hachura' | 'contorno' }
+
+/** Quadradinho da legenda: cheio, riscado (acima do orçado) ou só o contorno (o que sobrou). */
+function Amostra({ cor, padrao }: { cor: string; padrao?: ItemLegenda['padrao'] }) {
+  if (padrao === 'hachura') return <span aria-hidden className="sq" style={{ background: `repeating-linear-gradient(45deg, ${cor} 0 3px, #fff 3px 5px)`, border: '1px solid #1f2937' }} />
+  if (padrao === 'contorno') return <span aria-hidden className="sq" style={{ background: `${cor}29`, border: `1px dashed ${cor}` }} />
+  return <span aria-hidden className="sq" style={{ background: cor }} />
+}
+
+export function Legenda({ itens }: { itens: ItemLegenda[] }) {
   return (
     <div className="flex flex-wrap gap-x-[18px] gap-y-1.5">
       {itens.map((i) => (
@@ -80,7 +90,7 @@ export function Legenda({ itens }: { itens: { nome: string; cor: string; traceja
           {i.tracejado ? (
             <span aria-hidden className="inline-block w-4 border-t-2 border-dashed" style={{ borderColor: i.cor }} />
           ) : (
-            <span aria-hidden className="sq" style={{ background: i.cor }} />
+            <Amostra cor={i.cor} padrao={i.padrao} />
           )}
           <span>{i.nome}</span>
         </div>
@@ -168,12 +178,12 @@ export function CardKpi({
       {linhas.length > 0 && (
         <div className={`flex flex-col gap-1.5 border-t pt-2.5 ${borda}`}>
           {linhas.map((l) => (
-            <div key={l.rotulo} className={`flex items-baseline justify-between gap-2 text-[12.5px] ${escuro ? 'text-[#cbd5e1]' : 'text-[#4b5563]'}`}>
+            <div key={l.rotulo} className={`grid grid-cols-[auto_minmax(min-content,1fr)] items-baseline gap-2 text-[12.5px] ${escuro ? 'text-[#cbd5e1]' : 'text-[#4b5563]'}`}>
               <span className="flex min-w-0 flex-col gap-px">
-                <span className="whitespace-nowrap">{l.rotulo}</span>
-                {l.detalhe && <span className={`text-[11.5px] whitespace-nowrap ${escuro ? 'text-[#94a3b8]' : 'text-[#64748b]'}`}>{l.detalhe}</span>}
+                <span>{l.rotulo}</span>
+                {l.detalhe && <span className={`text-[11.5px] ${escuro ? 'text-[#94a3b8]' : 'text-[#64748b]'}`}>{l.detalhe}</span>}
               </span>
-              <span className={`num min-w-0 text-right font-semibold ${escuro ? 'text-white' : 'text-[#1f2937]'}`}>{l.valor}</span>
+              <span className={`num text-right font-semibold ${escuro ? 'text-white' : 'text-[#1f2937]'}`}>{l.valor}</span>
             </div>
           ))}
         </div>
@@ -199,6 +209,62 @@ export function Vazio({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-[160px] items-center justify-center rounded-xl border border-dashed border-[#e2e8f0] px-6 text-center text-[13px] text-[#64748b]">
       {children}
+    </div>
+  )
+}
+
+/** Texto longo de ajuda, fechado até a pessoa abrir. */
+export function Explicacao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-2xl border border-[#e2e8f0] bg-white">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2">
+          <Info size={16} color="#2563eb" aria-hidden />
+          {titulo}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 text-[12.5px] font-medium text-[#1d4ed8]">
+          <span className="group-open:hidden">{t('Ver Explicação')}</span>
+          <ChevronDown size={17} aria-hidden className="transition-transform group-open:rotate-180" />
+        </span>
+      </summary>
+      <div className="border-t border-[#e2e8f0] px-5 py-4">
+        <div className="flex max-w-[980px] flex-col gap-2.5 text-[13.5px] leading-relaxed text-[#374151] [&_b]:font-semibold [&_b]:text-[#1f2937] [&_li]:mb-1.5 [&_p]:m-0 [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-5">{children}</div>
+      </div>
+    </details>
+  )
+}
+
+/** Faixa amarela com um aviso sobre os dados. */
+export function Aviso({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-2 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-[13px] leading-normal text-[#1f2937]">
+      <AlertTriangle size={16} color="#b45309" className="mt-0.5 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </div>
+  )
+}
+
+/** Linha "rótulo ... valor" de painel. */
+export function LinhaValor({ rotulo, valor, detalhe, cor, forte = false }: { rotulo: ReactNode; valor: ReactNode; detalhe?: ReactNode; cor?: string; forte?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-[13px] text-[#4b5563]">
+      <span className="min-w-0">
+        {rotulo}
+        {detalhe && <span className="block text-[11.5px] text-[#64748b]">{detalhe}</span>}
+      </span>
+      <b className={`num shrink-0 text-right font-semibold ${forte ? 'text-[16px]' : ''}`} style={{ color: cor ?? '#1f2937' }}>
+        {valor}
+      </b>
+    </div>
+  )
+}
+
+/** Barra dividida em partes, com a soma podendo ficar abaixo do todo. */
+export function BarraPartes({ partes, total, altura = 6, fundo = '#eef1f6' }: { partes: { nome: string; valor: number; cor: string }[]; total: number; altura?: number; fundo?: string }) {
+  const base = Math.max(total, partes.reduce((s, p) => s + Math.max(0, p.valor), 0)) || 1
+  return (
+    <div className="flex overflow-hidden rounded-md" style={{ height: altura, background: fundo }}>
+      {partes.map((p) => (p.valor > 0 ? <div key={p.nome} title={p.nome} style={{ width: `${(p.valor / base) * 100}%`, background: p.cor }} /> : null))}
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react'
 import { ArrowDown, CalendarClock, Landmark, Repeat, Sigma } from 'lucide-react'
-import { addDays, format, parseISO } from 'date-fns'
 import { useDados } from '@/dados/contexto'
 import type { Lancamento } from '@/dados/carregar'
 import { Cabecalho, CardKpi, CardPainel, Secao, Variacao } from '@/componentes/base'
@@ -8,13 +7,17 @@ import { CardGrafico, CardTabela } from '@/componentes/Blocos'
 import { FiltroPeriodo } from '@/componentes/FiltroPeriodo'
 import { TipConteudo, type Serie } from '@/componentes/Grafico'
 import { ListaProximos, RankingBarras, TabelaLancamentos, type Coluna } from '@/componentes/Listas'
+import { NovoLancamento } from '@/componentes/NovoLancamento'
+import { RodapeOrcado } from '@/componentes/RodapeOrcado'
 import { Rosca } from '@/componentes/Rosca'
 import { FixasVariaveis } from './VisaoGeral'
 import { ehFixa, ehReceita, mesAnterior, noPeriodo, soma, somaPorPeriodo } from '@/calc/financas'
 import { estatisticasMensais, fonteReceita, mesesFechados, origemReceita, recorrentes } from '@/calc/fluxos'
+import { orcamentos } from '@/calc/orcamento'
 import { pontos } from '@/calc/pontos'
 import { linhasAgrupadas, linhasPorCategoria, rankingCategorias, rankingPor, totalizador } from '@/calc/series'
 import { COR, PALETA_RECEITAS, coresPorRanking } from '@/lib/cores'
+import { fimDoMes, mesDe, somarDias } from '@/lib/datas'
 import { dataCurta, dataLonga, diaEMes, formatarInteiro, formatarPct, formatarValor, formatarValorInteiro, mesCurto } from '@/lib/formato'
 import { chavePeriodo, intervalo, type Agrupamento } from '@/lib/periodos'
 import { t, tn } from '@/lib/idioma'
@@ -45,8 +48,8 @@ function Cards({ todas, rec, proximas }: ReturnType<typeof useReceitas>) {
   const est = estatisticasMensais(rec, meses)
   const fontes = rankingPor(rec, fonteReceita)
   const insts = rankingPor(rec, origemReceita)
-  const fim30 = format(addDays(parseISO(dados.ultimaData), 30), 'yyyy-MM-dd')
-  const fimMes = format(new Date(Number(dados.ultimaData.slice(0, 4)), Number(dados.ultimaData.slice(5, 7)), 0), 'yyyy-MM-dd')
+  const fim30 = somarDias(dados.ultimaData, 30)
+  const fimMes = fimDoMes(mesDe(dados.ultimaData))
   const aReceber = proximas.reduce((s, p) => s + p.valor, 0)
   const esteMes = proximas.filter((p) => p.data <= fimMes)
   const depois = proximas.filter((p) => p.data > fimMes)
@@ -67,7 +70,7 @@ function Cards({ todas, rec, proximas }: ReturnType<typeof useReceitas>) {
           { rotulo: t('Mês Atual'), detalhe: mesCurto(mesAt), valor: R(noMes(mesAt)) },
           { rotulo: t('Mês Anterior'), detalhe: mesCurto(mesAnt), valor: <Variacao atual={noMes(mesAt)} anterior={noMes(mesAnt)} boa="sobe" /> },
         ]}
-        rodape={<span className="text-[12px] text-[#64748b]">{t('Previsto: sem receita prevista cadastrada.')}</span>}
+        rodape={<RodapeOrcado tipo="receita" ls={rec} />}
       />
       <CardKpi
         titulo={t('A Receber')}
@@ -114,7 +117,7 @@ function Cards({ todas, rec, proximas }: ReturnType<typeof useReceitas>) {
         legenda={t('Participação na receita {pct}', { pct: pct(fixas) })}
         linhas={[
           { rotulo: t('Variáveis'), detalhe: t('Sazonais e eventuais'), valor: `${R(total - fixas)} ${pct(total - fixas)}` },
-          { rotulo: t('Fixas no Mês Atual'), detalhe: mesCurto(mesAt), valor: R(soma(todas.filter((l) => l.data.startsWith(mesAt) && ehFixa(l)))) },
+          { rotulo: t('Mês Atual'), detalhe: mesCurto(mesAt), valor: R(soma(todas.filter((l) => l.data.startsWith(mesAt) && ehFixa(l)))) },
         ]}
       />
       <CardKpi
@@ -157,9 +160,10 @@ export default function Receitas() {
     (agr: Agrupamento) => {
       const v = somaPorPeriodo(rec, agr)
       const q = somaPorPeriodo(rec, agr, () => 1)
-      return pontos(periodo, agr, (ch) => ({ valor: v.get(ch) ?? 0, qtd: q.get(ch) ?? 0 }))
+      const cheio = agr !== 'semana' && agr !== 'dia'
+      return pontos(periodo, agr, (ch, ini, fim) => ({ valor: v.get(ch) ?? 0, qtd: q.get(ch) ?? 0, previsto: cheio ? orcamentos(dados).cadastradoInteiro('receita', ini, fim) : 0 }))
     },
-    [rec, periodo],
+    [rec, periodo, dados],
   )
   const montarFixas = useCallback(
     (agr: Agrupamento) => {
@@ -225,6 +229,7 @@ export default function Receitas() {
   return (
     <>
       <Cabecalho titulo={t('Receitas')} subtitulo={t('Quanto entrou, quanto ainda vai entrar e de onde vem o dinheiro.')}>
+        <NovoLancamento tipo="receita" />
         <FiltroPeriodo />
       </Cabecalho>
       <Cards {...r} />
@@ -248,6 +253,13 @@ export default function Receitas() {
               linhas={[
                 { nome: t('Valor Recebido'), cor: COR.receita, valor: R(Number(p.valor)) },
                 { nome: t('Quantidade'), cor: COR.receitaEscura, valor: formatarInteiro(Number(p.qtd)) },
+                ...(Number(p.previsto)
+                  ? [
+                      { nome: t('Previsto'), valor: R(Number(p.previsto)) },
+                      { nome: t('Diferença'), valor: R(Number(p.valor) - Number(p.previsto)) },
+                      { nome: t('Previsto (%)'), valor: formatarPct(Number(p.valor) / Number(p.previsto)) },
+                    ]
+                  : []),
               ]}
             />
           )}
@@ -316,7 +328,7 @@ export default function Receitas() {
 
       <Secao titulo={t('Recebimentos')} />
       <div className="flex flex-wrap gap-4">
-        <CardPainel titulo={t('Próximos Recebimentos')} subtitulo={`${intervalo(dados.ultimaData, format(addDays(parseISO(dados.ultimaData), 30), 'yyyy-MM-dd'))} · ${t('Estimativa')}`} className="flex-[1_1_360px]">
+        <CardPainel titulo={t('Próximos Recebimentos')} subtitulo={`${intervalo(dados.ultimaData, somarDias(dados.ultimaData, 30))} · ${t('Estimativa')}`} className="flex-[1_1_360px]">
           <ListaProximos
             itens={r.proximas}
             rotuloTotal={t('Total a Receber')}

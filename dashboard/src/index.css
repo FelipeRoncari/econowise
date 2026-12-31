@@ -147,6 +147,73 @@ button:focus-visible {
   accent-color: #1f2937;
 }
 
+/* cinco cards: três em cima, dois embaixo, sempre preenchendo a largura */
+.k5 {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.k5 > * {
+  grid-column: span 2;
+}
+.k5 > :nth-child(4),
+.k5 > :nth-child(5) {
+  grid-column: span 3;
+}
+@media (max-width: 1080px) {
+  .k5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .k5 > :nth-child(n) {
+    grid-column: auto;
+  }
+}
+
+/* campos de formulário e simulador */
+.campo {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1f2937;
+  font: 500 13.5px/1.2 var(--font-sans);
+}
+.campo:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+.campo:disabled {
+  background: #f4f5fa;
+  color: #64748b;
+}
+.pill {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #4b5563;
+  font: 500 12px/1 var(--font-sans);
+  cursor: pointer;
+}
+.pill:hover {
+  background: #eef1f6;
+}
+.pill[aria-pressed='true'] {
+  border-color: #4b5563;
+  background: #4b5563;
+  color: #ffffff;
+}
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 /* gráficos */
 .ax {
   position: absolute;
@@ -213,7 +280,19 @@ button:focus-visible {
   white-space: nowrap;
   border-bottom: 1px solid #e2e8f0;
   background: #ffffff;
-  min-width: 84px;
+  min-width: max(84px, var(--coluna, 0px));
+}
+/* tabela com muitas colunas de texto */
+.dt-c {
+  font-size: 12.5px;
+}
+.dt-c th,
+.dt-c td {
+  padding: 10px 9px;
+  min-width: 0;
+}
+.dt-c thead th {
+  font-size: 12px;
 }
 .dt thead th {
   background: #eef1f6;
@@ -316,6 +395,8 @@ button:focus-visible {
   height: 10px;
   border-radius: 3px;
   flex: 0 0 auto;
+  /* contorno leve: cor quase branca do cadastro continua visível no fundo branco */
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.12);
 }
 .seta {
   display: inline-flex;
@@ -342,5 +423,17 @@ button:focus-visible {
   --rdp-day-width: 36px;
   --rdp-day_button-height: 34px;
   --rdp-day_button-width: 34px;
+  --rdp-months-gap: 10px;
   font-size: 13px;
+}
+.rdp-root .rdp-months {
+  flex-wrap: nowrap;
+}
+.rdp-root .rdp-selected {
+  font-size: inherit;
+  font-weight: 600;
+}
+.rdp-root .rdp-month_caption {
+  font-size: 14px;
+  font-weight: 600;
 }

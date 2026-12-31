@@ -17,6 +17,8 @@ Lote: uma linha por grupo, com o que a pessoa viu na pergunta. Confere tudo ante
 - Entrada só vira "Entre contas próprias" se a saída aparecer em outra conta importada. Sem ela, o dinheiro sumiria da renda sem
   ninguém ver: ou é renda, ou espera o extrato da outra conta, ou a pessoa diz que já era dela (--ja-era-meu).
 - Também atualiza na hora os CSVs de dados/lancamentos/ (segmento e periodicidade pela taxonomia).
+
+Este arquivo é o mesmo no app e no plugin: mudou num, copiar para o outro.
 """
 
 from __future__ import annotations

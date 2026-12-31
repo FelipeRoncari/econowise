@@ -340,12 +340,45 @@ def receita_do_mes(desp: list[Linha], rec: list[Linha], mes: str, k: float = 1.0
     return [_fato("receita_caiu", rm - r, "de receita abaixo da média", n, ids, "Média dos 3 meses anteriores.")]
 
 
-def reserva(desp: list[Linha], essenciais: set[tuple[str, str]], saldo: float, mes: str) -> list[dict]:
-    custo = _media([l for l in desp if (l["categoria"], l["subcategoria"]) in essenciais], _ultimos(mes))
+def vigentes(cadastro: list[Linha], mes: str) -> dict[tuple[str, str], float]:
+    """Orçamento de despesa que vale no mês: de cada item, a linha mais recente que já começou."""
+    out: dict[tuple[str, str], float] = {}
+    for o in sorted(cadastro, key=lambda o: o["vigencia_inicio"]):
+        if o["tipo"] == "despesa" and o["valor_mensal"] and o["vigencia_inicio"][:7] <= mes:
+            out[(o["categoria"], o["subcategoria"])] = float(o["valor_mensal"])
+    return out
+
+
+def essencial_orcado(cadastro: list[Linha], desp: list[Linha], subs: list[Linha], mes: str) -> float:
+    """Custo essencial do mês no orçamento; 0 sem orçamento. Mesma regra de custoEssencial() em dashboard/src/calc/metas.ts: o orçado para a
+    categoria inteira se divide como o gasto dos últimos 12 meses e, sem gasto, pelo número de subcategorias."""
+    orcadas, ano, total = vigentes(cadastro, mes), set(_ultimos(mes, 12)), 0.0
+    da_categoria: dict[str, dict[str, bool]] = defaultdict(dict)
+    for x in subs:
+        if x["tipo"] == "despesa":
+            da_categoria[x["categoria"]][x["subcategoria"]] = x["custo_essencial"] == "sim"
+    for cat in {c for c, _ in orcadas}:
+        itens, essencial = {s: v for (c, s), v in orcadas.items() if c == cat and s}, da_categoria[cat]
+        total += sum(v for s, v in itens.items() if essencial.get(s))
+        resto = orcadas.get((cat, ""), 0.0) - sum(itens.values())
+        if resto <= 0:
+            continue
+        ls = [l for l in desp if l["categoria"] == cat and l["subcategoria"] not in itens and l["data"][:7] in ano]
+        livres = [e for s, e in essencial.items() if s not in itens]
+        if gasto := _gasto(ls):
+            total += resto * _gasto([l for l in ls if essencial.get(l["subcategoria"])]) / gasto
+        elif livres:
+            total += resto * sum(livres) / len(livres)
+    return total
+
+
+def reserva(desp: list[Linha], essenciais: set[tuple[str, str]], saldo: float, mes: str, orcado: float = 0) -> list[dict]:
+    """Custo essencial: o do orçamento; sem ele, a média dos 3 últimos meses."""
+    custo = orcado or _media([l for l in desp if (l["categoria"], l["subcategoria"]) in essenciais], _ultimos(mes))
     if custo <= 0 or saldo >= custo * 6:
         return []
     return [_fato("reserva", custo, "de custo essencial por mês", dict(
-        custo_essencial_mensal=round(custo, 2), saldo_da_reserva=round(saldo, 2), meses_cobertos=round(saldo / custo, 1),
+        custo_essencial_mensal=round(custo, 2), custo_vem_do_orcamento=bool(orcado), saldo_da_reserva=round(saldo, 2), meses_cobertos=round(saldo / custo, 1),
         falta_para_1_mes=round(max(custo - saldo, 0), 2), falta_para_6_meses=round(custo * 6 - saldo, 2),
         por_mes_para_ter_1_mes_em_1_ano=round(max(custo - saldo, 0) / 12, 2)), [],
         "Reserva = ativos com finalidade Reserva no cadastro; dinheiro em outro lugar não aparece. Com dívida cara, quitar vem antes.",
@@ -353,25 +386,43 @@ def reserva(desp: list[Linha], essenciais: set[tuple[str, str]], saldo: float, m
 
 
 def orcamento(cadastro: list[Linha], desp: list[Linha], mes: str, k: float = 1.0) -> list[dict]:
-    vigentes: dict[tuple[str, str], Linha] = {}
-    for o in sorted(cadastro, key=lambda o: o["vigencia_inicio"]):
-        if o["tipo"] == "despesa" and o["valor_mensal"] and o["vigencia_inicio"][:7] <= mes:
-            vigentes[(o["categoria"], o["subcategoria"])] = o
     out = []
-    for (cat, sub), o in vigentes.items():
+    for (cat, sub), teto in vigentes(cadastro, mes).items():
         ls = [l for l in desp if l["data"][:7] == mes and l["categoria"] == cat and sub in ("", l["subcategoria"])]
-        teto, gasto = float(o["valor_mensal"]), _gasto(ls)
+        gasto = _gasto(ls)
         if gasto - teto >= max(50 * k, teto * 0.1):
             out.append(_fato(f"orcamento:{cat}/{sub}" if sub else f"orcamento:{cat}", gasto - teto, "acima do orçamento", dict(
                 orcamento=teto, gasto_no_mes=gasto, estouro=round(gasto - teto, 2), estouro_pct=_pct(gasto - teto, teto)), _ids(ls)))
     return out
 
 
-def metas(cadastro: list[Linha], mes: str, k: float = 1.0) -> list[dict]:
-    """Metas em que o aporte combinado não chega ao valor até a data."""
+META_FECHADA = {"concluida", "concluída", "cancelada"}
+
+
+def metas_de_verdade(cadastro: list[Linha], diaria: list[Linha], mes: str) -> list[Linha]:
+    """Meta com um investimento só dela: o guardado é o saldo dele no fim do mês, e o aporte, a média do que entrou nos 3 últimos meses. O valor do
+    cadastro para no dia em que foi informado. Mesma regra de metas() em dashboard/src/calc/metas.ts."""
+    donas: dict[str, int] = defaultdict(int)
+    for m in cadastro:
+        if m["status"].lower() not in META_FECHADA:
+            donas[m["ativo_vinculado"]] += 1
     out = []
     for m in cadastro:
-        if m["status"].lower() in ("concluida", "concluída", "pausada", "cancelada") or not (m["valor_alvo"] and m["data_alvo"]):
+        ls = [l for l in diaria if l["ativo_id"] == m["ativo_vinculado"] and l["data"] <= fim_do_mes(mes)] if m["ativo_vinculado"] else []
+        if ls and donas[m["ativo_vinculado"]] == 1 and m["status"].lower() not in META_FECHADA:
+            comeco = min(l["data"] for l in ls)[:7]
+            meses = [x for x in _ultimos(mes) if x >= comeco]
+            entrou = sum(float(l["aporte"]) - float(l["resgate"]) for l in ls if l["data"][:7] in meses)
+            m = {**m, "valor_atual": max(ls, key=lambda l: l["data"])["saldo"], "aporte_mensal": f"{max(0.0, entrou / len(meses)):.2f}"}
+        out.append(m)
+    return out
+
+
+def metas(cadastro: list[Linha], mes: str, k: float = 1.0) -> list[dict]:
+    """Metas em que o aporte não chega ao valor até a data."""
+    out = []
+    for m in cadastro:
+        if m["status"].lower() in META_FECHADA | {"pausada"} or not (m["valor_alvo"] and m["data_alvo"]):
             continue
         falta = float(m["valor_alvo"]) - float(m["valor_atual"] or 0)
         meses = (int(m["data_alvo"][:4]) - int(mes[:4])) * 12 + int(m["data_alvo"][5:7]) - int(mes[5:7])
@@ -511,16 +562,17 @@ def projecao(desp: list[Linha], mes: str, ate: str) -> list[dict]:
 
 
 def calcular(linhas: list[Linha], cad: dict, mes: str, k: float = 1.0) -> list[dict]:
-    """cad: dividas, orcamento e metas (linhas dos CSVs), essenciais {(categoria, subcategoria)} e saldo_reserva. k: `fator_da_moeda`."""
+    """cad: dividas, orcamento, metas e subcategorias (linhas dos CSVs) e saldo_reserva. k: `fator_da_moeda`."""
+    essenciais = {(s["categoria"], s["subcategoria"]) for s in cad["subcategorias"] if s["tipo"] == "despesa" and s["custo_essencial"] == "sim"}
     desp = [l for l in linhas if l["tipo"] == "despesa"]
     rec = [l for l in linhas if l["tipo"] == "receita"]
     mov = [l for l in linhas if l["tipo"] == "movimentacao"]
     bal = balanco(desp, rec, mov, mes)
     fatos = [*bal, *acima_da_media(desp, mes, k), *tendencias(desp, mes, k), *mais_que_a_renda(desp, rec, mes, k),
              *cobrancas_repetidas(desp, mes, k), *assinaturas(desp, mes, k), *parcelas_do_cartao(desp, mes, k), *juros_e_tarifas(desp, mes, k),
-             *dividas(cad["dividas"], rec, mes), *reserva(desp, cad["essenciais"], cad["saldo_reserva"], mes),
+             *dividas(cad["dividas"], rec, mes), *reserva(desp, essenciais, cad["saldo_reserva"], mes, essencial_orcado(cad["orcamento"], desp, cad["subcategorias"], mes)),
              *comer_fora(desp, rec, mes, k), *superfluos(desp, rec, bal[0]["valor"] if bal else 0, mes, k), *gastos_fixos(desp, rec, mes),
-             *receita_do_mes(desp, rec, mes, k), *compras_pequenas(desp, cad["essenciais"], mes, k), *nao_identificadas(desp, mes, k),
+             *receita_do_mes(desp, rec, mes, k), *compras_pequenas(desp, essenciais, mes, k), *nao_identificadas(desp, mes, k),
              *orcamento(cad["orcamento"], desp, mes, k), *metas(cad["metas"], mes, k), *projecao(desp, mes, cobertura(linhas))]
     return sorted(fatos, key=lambda f: -f["impacto"])
 
@@ -600,13 +652,11 @@ def _csv(p: Path) -> list[Linha]:
 
 def ler_cadastros(mes: str) -> dict:
     """Reserva: saldo, no fim do mês analisado, dos ativos com finalidade Reserva."""
+    diaria = _csv(PASTA_MERCADO / "rentabilidade_diaria.csv")
     da_reserva = {a["id"] for a in _csv(CADASTROS / "ativos.csv") if a["finalidade"].lower().startswith("reserva")}
-    saldos = {l["ativo_id"]: float(l["saldo"]) for l in _csv(PASTA_MERCADO / "rentabilidade_diaria.csv")
-              if l["ativo_id"] in da_reserva and l["data"] <= fim_do_mes(mes)}
-    return dict(dividas=_csv(CADASTROS / "dividas.csv"), orcamento=_csv(CADASTROS / "orcamento.csv"), metas=_csv(CADASTROS / "metas.csv"),
-                essenciais={(s["categoria"], s["subcategoria"]) for s in _csv(CADASTROS / "subcategorias.csv")
-                            if s["tipo"] == "despesa" and s["custo_essencial"] == "sim"},
-                saldo_reserva=sum(saldos.values()))
+    saldos = {l["ativo_id"]: float(l["saldo"]) for l in diaria if l["ativo_id"] in da_reserva and l["data"] <= fim_do_mes(mes)}
+    return dict(dividas=_csv(CADASTROS / "dividas.csv"), orcamento=_csv(CADASTROS / "orcamento.csv"), metas=metas_de_verdade(_csv(CADASTROS / "metas.csv"), diaria, mes),
+                subcategorias=_csv(CADASTROS / "subcategorias.csv"), saldo_reserva=sum(saldos.values()))
 
 
 def _gravar_historico(linhas: list[Linha]) -> None:

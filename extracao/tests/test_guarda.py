@@ -108,6 +108,12 @@ def test_powershell(c):
     'uv run python inventario.py "C:/Users/x/Downloads" --de 2026-01 --ate 2026-02 --aplicar',
     'uv run python adicionar.py a.pdf --instituicao "Itaú" --tipo extrato',
     'uv run python confirmar.py --tipo despesa --categoria "Outros" --subcategoria "Outras despesas" --id x --obs "mover"',
+    'uv run python taxonomia.py mudar "Padaria" --juntar-em "Lanches"',
+    'uv run python taxonomia.py mudar "Padaria" --novo-nome "Padaria e café" --aplicar',
+    'uv run python taxonomia.py tirar "Padaria"',
+    'uv run python cadastrar.py tirar dividas "id=emprestimo" --aplicar',
+    'uv run python cadastrar.py contas "instituicao=Banco Exemplo" --aplicar',
+    'uv run python regra.py --tirar --contem "MERCADO" --soltar --aplicar',
     f'uv run python mascara.py "{D}/brutos/Faturas/a.csv" | head -20',
     '[ -n "$ECONOWISE_PDF_SENHA" ] && echo definida',
 ])
@@ -115,9 +121,28 @@ def test_uso_normal_passa(c):
     assert rodar(c, ACIMA) is None
 
 
+@pytest.mark.parametrize("c", [
+    'uv run python taxonomia.py mudar "Padaria" --juntar-em "Lanches" --aplicar',
+    'cd extracao && uv run python taxonomia.py mudar "Padaria" --aplicar --juntar-em "Lanches"',
+])
+def test_juntar_nao_tem_volta_e_pergunta(c):
+    tipo, motivo = guarda.comando(c)
+    assert tipo == "ask" and "o que era de cada uma" in motivo
+
+
 def test_copiar_sem_conferir_pergunta():
     tipo, motivo = guarda.comando('cd extracao && uv run python adicionar.py "a.pdf" --instituicao "Itaú" --tipo fatura --mes 2026-11 --aplicar')
     assert tipo == "ask" and "app do seu banco" in motivo
+
+
+@pytest.mark.parametrize("c", [
+    'uv run python adicionar.py "a.pdf" \\\n  --instituicao "Itaú" --tipo fatura --mes 2026-11 \\\n  --aplicar',
+    'uv run python adicionar.py "a.pdf" `\r\n  --mes 2026-11 `\r\n  --aplicar',
+    'uv run python taxonomia.py mudar "Padaria" \\\n  --juntar-em "Lanches" \\\n  --aplicar',
+    f"rm -rf \\\n  {D}/brutos",
+])
+def test_comando_em_varias_linhas(c):
+    assert rodar(c) == "ask"
 
 
 @pytest.mark.parametrize("c", ["export ECONOWISE_PDF_SENHA=12345", '$env:ECONOWISE_PDF_SENHA = "12345"', "echo $ECONOWISE_PDF_SENHA"])

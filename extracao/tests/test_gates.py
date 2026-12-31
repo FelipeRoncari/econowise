@@ -135,6 +135,19 @@ def test_perguntas_de_classificar_seguem_o_que_o_programa_separa():
     assert all(b in skill for b in ("**UM POR UM:**", "**LOTE:**", "**MIÚDOS:**", "SEM SALDO INICIAL", "SALDO INICIAL DIFERENTE"))
 
 
-def test_cartao_nao_pergunta_o_que_o_programa_nao_usa():
-    g = next(g for g in D["gates"] if g["id"] == "cartoes")
-    assert not re.search(r"fecha|vence", g["pergunta"] + g["texto"]["pedir"])
+def test_dados_do_cartao_vem_depois_do_banco_e_nao_travam():
+    por_id = {g["id"]: g for g in D["gates"]}
+    ids = [g["id"] for g in gates.da_fase(D, "configurar")]
+    assert ids[ids.index("cartoes") + 1] == "dados_do_cartao"
+    assert not re.search(r"fecha|vence", por_id["cartoes"]["pergunta"] + por_id["cartoes"]["texto"]["pedir"])
+    g = por_id["dados_do_cartao"]
+    assert all(x in g["pergunta"] for x in ("fecha", "vence", "limite"))
+    assert g["opcoes"][0]["destino"] == "seguir"  # quem não sabe agora cadastra o cartão do mesmo jeito
+
+
+def test_cadastrar_comeca_sozinha_e_a_skill_cita_todo_cadastro():
+    import cadastrar
+
+    assert next(f for f in D["fases"] if f["id"] == "cadastrar")["inicio"]
+    skill = gates.ler_skills()["econowise"]
+    assert all(f"`{nome}`" in skill for nome in cadastrar.TABELAS)

@@ -1,18 +1,18 @@
 """Agrupar o que falta classificar, gravar em lote com conferência e criar regra só do que foi confirmado. Dados inventados."""
 
 import io
-import shutil
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 
+import apoio
 import pytest
 
 import classificar
 import confirmar
 import pendentes
 import regra
-from normalizar import CADASTROS, Lancamento, gravar_csv, ler_csv
+from normalizar import Lancamento, gravar_csv, ler_csv
 
 COMPRAS = [("Débito · LOJA AZUL 01", "-60.00", 4), ("Débito · Loja Azul", "-40.00", 9)]
 
@@ -24,13 +24,10 @@ def _l(desc, valor, dia=10, conta="nubank-conta", forma="debito", mes=3, origina
 
 @pytest.fixture
 def base(tmp_path, monkeypatch):
+    a = apoio.montar(tmp_path, monkeypatch)
     lan, cad = tmp_path / "lancamentos", tmp_path / "cadastros"
-    lan.mkdir()
-    shutil.copytree(CADASTROS, cad)
-    for m in (pendentes, confirmar):
-        monkeypatch.setattr(m, "LANCAMENTOS", lan)
-    for m in (classificar, confirmar, regra):
-        monkeypatch.setattr(m, "CADASTROS", cad)
+    apoio.gravar(a, tmp_path, "regras", regra.CAMPOS, [dict.fromkeys(regra.CAMPOS, "") | dict(
+        contem="Pagamento de fatura", tipo="movimentacao", categoria="Cartões", subcategoria="Pagamento da fatura", prioridade="10")])
 
     def gravar(*ls, nome="2026-03_nubank_extrato.csv"):
         gravar_csv(lan / nome, ls)

@@ -27,11 +27,10 @@ mindmap
       Lançamentos
       Cadastros
       Mercado
-    Dashboard pronto
+    Dashboard
       Visão Geral
       Receitas
       Despesas
-    Dashboard a fazer
       Orçamento
       Cartões e Parcelas
       Dívidas
@@ -106,33 +105,37 @@ flowchart TD
 
 ## 4. Dados: o que alimenta cada página
 
-Só as páginas prontas. As outras sete entram aqui quando forem feitas.
+Toda página usa os lançamentos. A coluna diz o que mais ela precisa: sem isso, o quadro avisa o que falta cadastrar.
+
+| Página | Além dos lançamentos |
+|---|---|
+| Visão Geral | contas, orçamento, dívidas, cartões, metas, carteira de investimentos e sugestões |
+| Receitas | orçamento (receita prevista) |
+| Despesas | orçamento, dívidas e parcelas do cartão, para os próximos meses |
+| Orçamento | orçamento e subcategorias (segmento e periodicidade) |
+| Cartões e Parcelas | cartões (fechamento, vencimento e limite) |
+| Dívidas | dívidas e a taxa de comparação do mercado |
+| Metas e Sonhos | metas, investimentos da reserva e das metas, custo essencial (orçamento ou média de 3 meses) |
+| Investimentos | investimentos, movimentos da carteira, taxa de comparação, inflação, e contas, dívidas e cartões para o patrimônio |
+| Categorias e Classes | categorias, subcategorias, classes, tipos de investimento, movimentações, regras, orçamento e investimentos |
+| Lançamentos | categorias, para os filtros |
+
+### Do dashboard para os dados
+
+O dashboard só lê. Os botões dele montam um pedido; quem grava é o programa, chamado pelo Claude.
 
 ```mermaid
 flowchart LR
-  subgraph Arquivos
-    L[lancamentos]
-    CT[contas]
-    DV[dividas]
-    OR[orcamento]
-    SB[categorias e subcategorias]
-    AT[ativos]
-    MK[mercado: carteira e taxa de comparação]
-    SG[sugestoes]
-  end
-  subgraph Páginas
-    VG[Visão Geral]
-    RC[Receitas]
-    DS[Despesas]
-  end
-  L --> VG & RC & DS
-  CT --> VG
-  DV --> VG
-  SG --> VG
-  OR --> VG
-  AT --> VG & DS
-  MK --> VG & DS
-  SB --> DS
+  D[Botão do dashboard: Nova Meta, Copiar Sugestão, Copiar Respostas] --> T[Texto copiado]
+  T --> C[/Colar na conversa com o Claude/]
+  C --> S[Simulação: como o item vai ficar]
+  S --> Q{Aviso, ou dado que faltou?}
+  Q -- Sim --> P[/Perguntar/]
+  P --> S
+  Q -- Não --> G[cadastrar.py, taxonomia.py, regra.py ou confirmar.py grava]
+  G --> R[Recarregar o dashboard]
+  classDef pessoa fill:#fde68a,stroke:#b45309,color:#111827
+  class C,P pessoa
 ```
 
 ### Arquivos em outro idioma
@@ -161,7 +164,7 @@ flowchart LR
   P[País] --> C[modelos/cadastros + modelos/paises.json]
   C --> S[Subcategorias, investimentos e regras iniciais]
   S --> Q[/Falta ou sobra algum?/]
-  Q --> X[taxonomia.py criar ou tirar]
+  Q --> X[taxonomia.py criar, mudar ou tirar]
   P --> I[Inflação do país]
   P --> D[Documento escondido]
   M[Moeda] --> F{Tem fonte oficial?}
@@ -186,7 +189,8 @@ flowchart LR
     E3[Subcategorias]
     E4[Tipos de investimento]
     E5[Orçamento, metas e dívidas]
-    E6[Ativos]
+    E6[Investimentos e aplicações]
+    E8[Gastos fora do extrato, como dinheiro]
     E7[Idioma da tela, moeda e nome]
   end
   subgraph B[Bloqueado: não renomeia nem exclui]

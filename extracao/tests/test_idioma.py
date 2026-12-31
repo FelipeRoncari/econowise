@@ -115,6 +115,7 @@ def test_nome_de_categoria_nao_e_barrado_nas_sugestoes(i):
 
 
 def test_nome_usado_no_codigo_tem_traducao():
+    import cadastrar
     import folha
     import importar
     import juros_cartao
@@ -127,6 +128,7 @@ def test_nome_usado_no_codigo_tem_traducao():
     assert usados <= nomes
     assert {*taxonomia.PERIODICIDADES, *taxonomia.SEGMENTOS, *taxonomia.TIPOS_DE_RENDA, *taxonomia.RISCOS} <= nomes
     assert {"Taxa de referência", "Taxa variável", "Prefixado"} <= nomes  # indexadores que mercado.py calcula fora do real
+    assert {v for c in cadastrar.TABELAS.values() for campo in c.campos.values() if " | " in campo.como for v in campo.como.split(" | ")} <= nomes
     arquivos = idioma.dicionario("en")["arquivos"].keys()
     assert {*mercado.SGS, *(t.arquivo for t in mercado.REFERENCIAS.values()), "referencia", "inflacao", "taxa_referencia"} <= arquivos
     from normalizar import COLUNAS
@@ -336,6 +338,8 @@ def test_hooks_do_plugin_cobrem_todas_as_pastas():
         assert {f"Write(//**/{n}/**)"} <= por["Write"] and {f"Edit(//**/{n}/**)"} <= por["Edit"], n
     for n in idioma.variantes("brutos"):
         assert f"Read(//**/{n}/**)" in por["Read"]
+    for n in ("adicionar.py", "taxonomia.py"):  # os dois comandos que pedem autorização sem citar a pasta de dados
+        assert f"Bash(*{n}*)" in por["Bash"] and f"PowerShell(*{n}*)" in por["PowerShell"], n
     # apagar cadastro ou resposta pede autorização mesmo com a pasta de dados fora de um caminho com "EconoWise"
     for n in {*idioma.variantes("cadastros"), *idioma.variantes("sugestoes"), "perfil.csv"}:
         assert f"Bash(*{n}*)" in por["Bash"] and f"PowerShell(*{n}*)" in por["PowerShell"], n

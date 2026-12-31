@@ -2,7 +2,7 @@
 
 Lê o evento em JSON na entrada e responde com "ask" (pergunta à pessoa, na tela), "deny" (recusa e explica ao Claude) ou nada.
 
-- ask:  copiar arquivo que só passou por prévia; apagar, mover ou trocar arquivo da pasta de dados.
+- ask:  copiar arquivo que só passou por prévia; apagar, mover ou trocar arquivo da pasta de dados; juntar duas subcategorias.
 - deny: editar direto os originais ou os lançamentos; ler um original sem esconder os CPFs; gravar na pasta do plugin
         instalado; mostrar ou escrever a senha do PDF.
 
@@ -32,6 +32,7 @@ from normalizar import DADOS, RAIZ
 PERGUNTAS = {
     "conferir_previa": "O total da prévia é igual ao que aparece no app do seu banco?",
     "apagar_dados": "Isto pode apagar ou trocar arquivos da sua pasta de dados. Autoriza?",
+    "juntar_item": "Isto junta duas subcategorias, e depois não dá para saber o que era de cada uma. Autoriza?",
 }
 ORIGINAL = "Arquivo original do banco: nunca é alterado. Para incluir outro, use o script de importação."
 GERADO = "Este CSV é gerado pela importação. Para corrigir uma classificação, use confirmar.py ou uma regra e rode importar.py."
@@ -116,6 +117,7 @@ def comando(texto: str, cwd: str = "") -> tuple[str, str] | None:
     if re.search(r"ECONOWISE_PDF_SENHA['\"]?\s*=\s*['\"]?[^\s'\"=]", texto) or re.search(
             r"(?i)\b(echo|printf|print|printenv|write-output|write-host)\b[^;&|\n]*ECONOWISE_PDF_SENHA", texto):
         return "deny", SENHA
+    texto = re.sub(r"[\\`]\r?\n", " ", texto)  # comando em várias linhas: \ no Bash, ` no PowerShell
     onde, voltar, citou = _normal(cwd), [], False
     for frase in re.split(r"&&|\|\||[;\n]", _normal(texto)):
         if frase.lstrip().startswith("("):  # (cd x && ...) só vale dentro dos parênteses
@@ -128,6 +130,8 @@ def comando(texto: str, cwd: str = "") -> tuple[str, str] | None:
         citou = citou or any(_nos_dados(p, onde) not in (None, [".."]) for parte in partes for p in _palavras(parte))
         if re.search(r"adicionar\.py\b.*--aplicar\b", frase):
             return "ask", PERGUNTAS["conferir_previa"]
+        if re.search(r"taxonomia\.py\b(?=.*--juntar-em\b)(?=.*--aplicar\b)", frase):
+            return "ask", PERGUNTAS["juntar_item"]
         limpa = re.search(r"\bgit\s+(?:-c\s+(\S+)\s+)?clean\b(?!.*\s(?:-\w*n|--dry-run))(?=.*\s-\w*x)", frase)  # -x leva o que está no .gitignore
         varre = re.search(r"\bfind\b.*\s-(?:delete|exec(?:dir)?\s+(?:rm|mv|unlink))\b", frase)
         if limpa and _nos_dados((limpa[1] or ".").strip("'\""), onde) is not None:

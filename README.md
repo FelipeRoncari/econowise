@@ -2,7 +2,9 @@
 
 Suas finanças organizadas numa conversa com o Claude Code. Você baixa os extratos e as faturas do banco; o EconoWise importa, classifica com a sua ajuda e mostra tudo num dashboard.
 
-> Versão 0.2, em teste. Confira sempre os totais com o app do seu banco. Não é aconselhamento financeiro.
+![Visão Geral do dashboard, com dados inventados](docs/imagens/visao-geral.png)
+
+> Versão 0.3, em teste. Confira sempre os totais com o app do seu banco. Não é aconselhamento financeiro.
 
 ## Instalar
 
@@ -39,7 +41,26 @@ Só o Nubank foi testado com arquivos reais (OFX, CSV e PDF do extrato; CSV da f
 
 Limites de hoje: uma conta e um cartão por banco; PDF digitalizado (só imagem) não é lido.
 
-No dashboard, estão prontas as páginas Visão Geral, Receitas e Despesas. As outras aparecem no menu como em construção.
+## O dashboard
+
+Abre no seu navegador e só lê os seus arquivos. Peça **"abrir dashboard"**.
+
+| Página | Responde |
+|---|---|
+| Visão Geral | Quanto entrou, saiu e sobrou; saúde financeira, reserva, patrimônio e sugestões do mês |
+| Receitas · Despesas | De onde vem, para onde vai, o que se repete e como o mês deve fechar |
+| Orçamento | Quanto ainda dá para gastar e onde passou do previsto |
+| Cartões e Parcelas | Faturas, limite, parcelas que faltam e o efeito de uma compra nova |
+| Dívidas | Quanto falta, quando acaba e o que muda se você antecipar |
+| Metas e Sonhos | Quanto guardar por mês para chegar no prazo |
+| Investimentos | Rendimento comparado à taxa do país e à inflação, alocação e independência financeira |
+| Categorias e Classes · Lançamentos | Como cada coisa está classificada, as regras e a busca em tudo |
+
+![Orçamento do mês, com dados inventados](docs/imagens/orcamento.png)
+
+Para cadastrar uma dívida, uma meta ou um gasto em dinheiro, preencha o formulário da página, copie o pedido e cole na conversa: o Claude confere e grava.
+
+**Quer ver antes de trazer os seus dados?** Peça "abrir o dashboard com dados de exemplo". É uma pessoa inventada, numa pasta separada da sua.
 
 ## Idioma, país e moeda
 
@@ -51,7 +72,7 @@ A moeda é uma só e nada é convertido. Arquivo em outra moeda não entra sem v
 
 **Em teste:** os textos em inglês, espanhol, francês e português de Portugal e as listas de impostos de fora do Brasil ainda não foram revisados por pessoas de cada país. Achou um erro? Abra uma issue.
 
-Ainda não há cotação de ações e fundos nem leitores próprios de bancos de fora do Brasil. O que as listas dizem sobre imposto é um resumo: confira a regra do ano.
+Ainda não há cotação de ações, ETFs e fundos (só entra investimento que rende por taxa) nem leitores próprios de bancos de fora do Brasil. O que as listas dizem sobre imposto é um resumo: confira a regra do ano.
 
 ## Seus dados
 
@@ -71,7 +92,7 @@ Peça **"gerar sugestões do mês"**. O programa calcula os fatos do último mê
 
 O EconoWise para e pergunta antes de copiar, trocar ou classificar. O que é incerto vem numa pergunta só para ele; o resto, em grupos de até 5, com o motivo de cada sugestão. Os menores valores vêm numa lista única, que você também pode ver de 5 em 5. Regra automática só nasce do que você respondeu item a item. O [mapa das perguntas](docs/perguntas.md) mostra todas, quando aparecem e para onde cada resposta leva.
 
-Em duas situações o próprio Claude Code pede a sua autorização na tela: copiar um arquivo que só passou por prévia e apagar ou trocar arquivos da sua pasta de dados. O plugin também recusa editar os originais, ler um original sem esconder os documentos e escrever a senha do PDF na conversa. É uma segunda barreira, que lê o texto do comando e não pega todos os casos: mantenha o backup.
+Em três situações o próprio Claude Code pede a sua autorização na tela: copiar um arquivo que só passou por prévia, apagar ou trocar arquivos da sua pasta de dados e juntar duas subcategorias, que não tem volta. O plugin também recusa editar os originais, ler um original sem esconder os documentos e escrever a senha do PDF na conversa. É uma segunda barreira, que lê o texto do comando e não pega todos os casos: mantenha o backup.
 
 ## Como funciona
 

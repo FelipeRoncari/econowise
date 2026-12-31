@@ -235,6 +235,24 @@ def test_reserva_em_meses_de_custo():
     assert s.reserva(meses([100] * 4), {("Alimentação", "Delivery")}, 1800, "2026-11") == []
 
 
+def sub(categoria, nome, essencial):
+    return dict(tipo="despesa", categoria=categoria, subcategoria=nome, custo_essencial="sim" if essencial else "nao")
+
+
+def test_custo_essencial_do_orcamento():
+    subs = [sub("Alimentação", "Mercado", True), sub("Alimentação", "Delivery", False), sub("Moradia", "Aluguel", True)]
+    o = dict(tipo="despesa", categoria="Alimentação", subcategoria="", valor_mensal="1000", vigencia_inicio="2026-01-01")
+    casa = {**o, "categoria": "Moradia", "subcategoria": "Aluguel", "valor_mensal": "2000"}
+    # a categoria inteira se divide como o gasto: 3 de cada 4 no mercado
+    ls = meses([75] * 4, sub="Mercado") + meses([25] * 4)
+    assert s.essencial_orcado([o, casa], ls, subs, "2026-11") == pytest.approx(2750)
+    assert s.essencial_orcado([o, casa], [], subs, "2026-11") == 2500  # sem gasto, pelo número de subcategorias
+    assert s.essencial_orcado([o, {**o, "valor_mensal": "1200", "vigencia_inicio": "2026-12-01"}], ls, subs, "2026-11") == pytest.approx(750)
+    assert s.essencial_orcado([], ls, subs, "2026-11") == 0
+    [f] = s.reserva(ls, {("Alimentação", "Mercado")}, 1000, "2026-11", 2500)
+    assert f["valor"] == 2500 and f["numeros"]["custo_vem_do_orcamento"] is True
+
+
 def test_mais_que_a_renda():
     anterior = [{**l, "data": l["data"].replace("2026", "2025")} for l in meses([100] * 4) + renda([5000] * 4)]
     ls = meses([300] * 4) + renda([6000] * 4) + anterior
@@ -251,8 +269,20 @@ def test_orcamento_e_meta():
     assert f["numeros"]["necessario_por_mes"] == 200 and f["numeros"]["diferenca_por_mes"] == 50
 
 
+def test_meta_com_investimento_proprio_usa_o_saldo_dele():
+    m = dict(id="viagem", nome="Viagem", valor_alvo="3000", valor_atual="100", data_alvo="2027-05-01", aporte_mensal="900", ativo_vinculado="cdb", status="ativo")
+    dia = lambda data, saldo, aporte="0", resgate="0": dict(data=data, ativo_id="cdb", saldo=saldo, aporte=aporte, resgate=resgate)
+    diaria = [dia("2026-10-05", "300", "300"), dia("2026-11-05", "800", "500"), dia("2026-11-30", "900"), dia("2026-12-05", "5000", "4100")]
+    [x] = s.metas_de_verdade([m], diaria, "2026-11")
+    assert (x["valor_atual"], x["aporte_mensal"]) == ("900", "400.00")  # outubro e novembro: antes não havia aplicação
+    # duas metas no mesmo investimento: não dá para saber de quem é o saldo
+    assert s.metas_de_verdade([m, {**m, "id": "carro"}], diaria, "2026-11") == [m, {**m, "id": "carro"}]
+    assert s.metas_de_verdade([m, {**m, "id": "carro", "status": "concluida"}], diaria, "2026-11")[0]["valor_atual"] == "900"
+    assert s.metas_de_verdade([{**m, "ativo_vinculado": ""}], diaria, "2026-11")[0]["valor_atual"] == "100"
+
+
 def test_todo_fato_tem_tipo():
-    cad = dict(dividas=[], orcamento=[], metas=[], essenciais=set(), saldo_reserva=0)
+    cad = dict(dividas=[], orcamento=[], metas=[], subcategorias=[], saldo_reserva=0)
     ls = [linha("2026-11-30", -1, origem="extrato", segmento="", periodicidade="")]
     ls += [{**l, "segmento": "Supérfluos", "periodicidade": "Variável"} for l in meses([100, 120, 150, 200]) + renda([450] * 4)]
     fatos = s.calcular(ls, cad, "2026-11")

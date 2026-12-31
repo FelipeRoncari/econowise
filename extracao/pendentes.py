@@ -10,6 +10,8 @@
 - MIÚDOS: os menores, que juntos somam até 5% das saídas pendentes. A renda fica fora da conta: com ela, quase toda despesa seria miúda.
 
 O código do grupo vai em confirmar.py --lote, com a quantidade e a soma que a pessoa viu: se não baterem, nada é gravado.
+
+Este arquivo é o mesmo no app e no plugin: mudou num, copiar para o outro.
 """
 
 from __future__ import annotations

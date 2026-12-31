@@ -1,6 +1,6 @@
 {
   "name": "econowise",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Finanças pessoais no seu computador: importa extratos e faturas do banco, classifica os gastos conversando com você e mostra tudo num dashboard.",
   "author": { "name": "Felipe Roncari", "url": "https://github.com/FelipeRoncari" },
   "license": "MIT",

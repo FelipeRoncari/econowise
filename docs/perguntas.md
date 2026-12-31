@@ -2,7 +2,7 @@
 
 <!-- Gerado por extracao/gates.py a partir de gates.json. Não editar à mão. -->
 
-As 34 perguntas que o EconoWise faz, quando aparecem e para onde cada resposta leva. Amarelo = você decide. Borda vermelha = o próprio Claude Code pede a sua autorização na tela.
+As 40 perguntas que o EconoWise faz, quando aparecem e para onde cada resposta leva. Amarelo = você decide. Borda vermelha = o próprio Claude Code pede a sua autorização na tela.
 
 Toda pergunta com opções aceita também uma resposta escrita. Onde ela é importante, a tabela diz o que escrever em *Campo de texto*.
 
@@ -66,10 +66,17 @@ flowchart TD
   bancos -- "Santander" --> cartoes
   bancos -- "Campo de texto" --> cartoes
   cartoes[/"De quais bancos são os cartões de crédito que você usa?"/]
-  cartoes -- "Nubank" --> renda
-  cartoes -- "Itaú" --> renda
-  cartoes -- "Não uso cartão" --> renda
-  cartoes -- "Campo de texto" --> renda
+  cartoes -- "Nubank" --> dados_do_cartao_c
+  cartoes -- "Itaú" --> dados_do_cartao_c
+  cartoes -- "Não uso cartão" --> dados_do_cartao_c
+  cartoes -- "Campo de texto" --> dados_do_cartao_c
+  dados_do_cartao_c{"A pessoa usa cartão de crédito?"}
+  dados_do_cartao_c -- Sim --> dados_do_cartao
+  dados_do_cartao_c -- Não --> renda
+  dados_do_cartao[/"Em que dia a fatura de cada cartão fecha, em que dia vence e qual é o limite?"/]
+  dados_do_cartao -- "Não sei agora" --> renda
+  dados_do_cartao -- "Vou olhar no app do banco" --> dados_do_cartao
+  dados_do_cartao -- "Campo de texto" --> renda
   renda[/"De onde vem a sua renda, e com que nome ela aparece no extrato?"/]
   renda -- "Salário" --> itens_do_pais_c
   renda -- "Autônomo ou PJ" --> itens_do_pais_c
@@ -86,7 +93,7 @@ flowchart TD
   fim([Fim])
   fase_importar(["Fase: Importar"])
   classDef pessoa fill:#fde68a,stroke:#b45309,color:#111827
-  class idioma,idioma_portugues,privacidade,instalar_ferramentas,idioma_arquivos,nome,pais,moeda,bancos,cartoes,renda,itens_do_pais pessoa
+  class idioma,idioma_portugues,privacidade,instalar_ferramentas,idioma_arquivos,nome,pais,moeda,bancos,cartoes,dados_do_cartao,renda,itens_do_pais pessoa
 ```
 
 | Pergunta | Respostas | Parado até responder | Quem segura |
@@ -101,6 +108,7 @@ flowchart TD
 | Em qual moeda estão os seus extratos? | **Real (R$)**: Valores em R$<br>**Euro (€)**: Valores em €<br>**Dólar americano (US$)**: Valores em US$<br>**Libra (£)**: Valores em £<br>**Campo de texto** (outra moeda, pelo nome ou código; ex.: peso mexicano, CAD, CHF): Confirma o código da moeda e grava em perfil.csv | Mostrar valores no dashboard e ler arquivos | Conversa |
 | Em quais bancos você tem conta no seu nome? | **Nubank**: Cadastra a conta<br>**Itaú**: Cadastra a conta<br>**Bradesco**: Cadastra a conta<br>**Santander**: Cadastra a conta<br>**Campo de texto** (todos os seus bancos, inclusive os da lista; ex.: Nubank, Inter e Caixa): Cadastra uma conta para cada um | Cadastrar as contas | Conversa |
 | De quais bancos são os cartões de crédito que você usa? | **Nubank**: Cadastra o cartão<br>**Itaú**: Cadastra o cartão<br>**Não uso cartão**: Segue sem cartão<br>**Campo de texto** (todos os bancos dos seus cartões, inclusive os da lista; ex.: Nubank e Inter): Cadastra um cartão para cada um | Cadastrar os cartões | Conversa |
+| Em que dia a fatura de cada cartão fecha, em que dia vence e qual é o limite? | **Não sei agora**: Cadastra só o cartão; o dashboard estima as datas e não mostra o uso do limite<br>**Vou olhar no app do banco**: Espera e pergunta de novo<br>**Campo de texto** (os três dados de cada cartão; ex.: Nubank fecha dia 3, vence dia 10, limite 5.000,00): Cadastra com cadastrar.py | Mostrar o uso do limite e as datas certas da fatura | Conversa |
 | De onde vem a sua renda, e com que nome ela aparece no extrato? | **Salário**: Procura o nome no extrato e confirma ao importar<br>**Autônomo ou PJ**: O que a empresa da própria pessoa paga a ela é renda. Procura o nome no extrato e confirma ao importar<br>**Aposentadoria ou pensão**: Procura o nome no extrato e confirma ao importar<br>**Aluguel ou outra**: Procura o nome no extrato e confirma ao importar<br>**Campo de texto** (cada fonte e o nome no extrato; ex.: salário aparece como EMPRESA X LTDA, aluguel vem por Pix do inquilino): Vira regra de receita na primeira importação | Separar renda de transferência entre contas suas | Conversa |
 | Estes são os impostos, benefícios, contas e investimentos do seu país que já deixei prontos. Falta ou sobra algum? | **Está completo**: Segue; item novo pode ser criado a qualquer momento<br>**Não sei agora**: Segue e pergunta quando um lançamento não couber em nenhum item<br>**Campo de texto** (o que falta ou sobra, e para que serve; ex.: falta o imposto da igreja, descontado todo mês; não uso PPR): Mostra onde cada item novo vai ficar, confirma e cria ou tira com taxonomia.py | Criar ou tirar item do país | Conversa |
 
@@ -315,6 +323,58 @@ flowchart TD
 |---|---|---|---|
 | O que achou de cada sugestão? | **Útil**: Fica no dashboard e entra no acompanhamento<br>**Já fiz**: Fica marcada no dashboard<br>**Não serve**: Sai do dashboard e não volta | Ajustar as próximas sugestões | Conversa |
 | Por que não serve? | **Eu já sabia**: Assunto perde peso; as próximas cruzam mais dados<br>**Não me importo**: Assunto perde peso<br>**Não dá para mudar**: Assunto perde peso<br>**O número está errado**: Investiga o cálculo e os lançamentos | Escrever a substituta | Conversa |
+
+## Cadastrar e mudar
+
+```mermaid
+flowchart TD
+  dados_do_cadastro_c{"Falta um dado que o cadastro exige?"}
+  dados_do_cadastro_c -- Sim --> dados_do_cadastro
+  dados_do_cadastro_c -- Não --> conferir_cadastro_c
+  dados_do_cadastro[/"Para cadastrar, ainda preciso destes dados. Quais são?"/]
+  dados_do_cadastro -- "Respondeu" --> conferir_cadastro_c
+  conferir_cadastro_c{"O programa avisou algo, ou um dado não veio da pessoa?"}
+  conferir_cadastro_c -- Sim --> conferir_cadastro
+  conferir_cadastro_c -- Não --> mudar_item_c
+  conferir_cadastro[/"Vou gravar assim. Está certo?"/]
+  conferir_cadastro -- "Está certo" --> mudar_item_c
+  conferir_cadastro -- "Não grave" --> fim
+  conferir_cadastro -- "Campo de texto" --> conferir_cadastro
+  mudar_item_c{"A pessoa quer mudar ou excluir um item?"}
+  mudar_item_c -- Sim --> mudar_item
+  mudar_item_c -- Não --> juntar_item_c
+  mudar_item[/"Isto muda também o que já está gravado com este item. Faço?"/]
+  mudar_item -- "Pode mudar" --> juntar_item_c
+  mudar_item -- "Juntar com outra" --> juntar_item
+  mudar_item -- "Deixar como está" --> fim
+  mudar_item -- "Campo de texto" --> mudar_item
+  juntar_item_c{"Duas subcategorias vão virar uma?"}
+  juntar_item_c -- Sim --> juntar_item
+  juntar_item_c -- Não --> tirar_regra_c
+  juntar_item[/"Isto junta duas subcategorias, e depois não dá para saber o que era de cada uma. Autoriza?"/]
+  juntar_item -- "Não autorizo" --> fim
+  juntar_item -- "Autorizo" --> tirar_regra_c
+  tirar_regra_c{"A pessoa quer tirar uma regra?"}
+  tirar_regra_c -- Sim --> tirar_regra
+  tirar_regra_c -- Não --> fim
+  tirar_regra[/"O que esta regra já classificou fica como está, ou volta para você confirmar?"/]
+  tirar_regra -- "Fica como está" --> fim
+  tirar_regra -- "Volta para confirmar" --> fim
+  tirar_regra -- "Campo de texto" --> fim
+  fim([Fim])
+  classDef pessoa fill:#fde68a,stroke:#b45309,color:#111827
+  class dados_do_cadastro,conferir_cadastro,mudar_item,juntar_item,tirar_regra pessoa
+  classDef trava fill:#fde68a,stroke:#b91c1c,stroke-width:4px,color:#111827
+  class juntar_item trava
+```
+
+| Pergunta | Respostas | Parado até responder | Quem segura |
+|---|---|---|---|
+| Para cadastrar, ainda preciso destes dados. Quais são? | Aberta: cada campo obrigatório que faltou, com o nome que ele tem na tela | cadastrar.py --aplicar | Programa |
+| Vou gravar assim. Está certo? | **Está certo**: Grava com cadastrar.py --aplicar<br>**Não grave**: Nada muda<br>**Campo de texto** (o que corrigir; ex.: o saldo é 4.200,00): Corrige e mostra de novo | cadastrar.py --aplicar | Conversa |
+| Isto muda também o que já está gravado com este item. Faço? | **Pode mudar**: Grava, nos cadastros e nos lançamentos<br>**Juntar com outra**: Pergunta com qual e pede a sua autorização<br>**Deixar como está**: Nada muda<br>**Campo de texto** (outro nome): Mostra como fica e pergunta de novo | taxonomia.py mudar --aplicar, taxonomia.py tirar e cadastrar.py tirar --aplicar | Conversa |
+| Isto junta duas subcategorias, e depois não dá para saber o que era de cada uma. Autoriza? | **Não autorizo**: Nada muda<br>**Autorizo**: Passa tudo para a outra e tira a primeira | taxonomia.py mudar --juntar-em --aplicar | Autorização na tela |
+| O que esta regra já classificou fica como está, ou volta para você confirmar? | **Fica como está**: Tira a regra; só os próximos lançamentos deixam de ser classificados por ela<br>**Volta para confirmar**: Tira com --soltar e reimporta: os lançamentos passam pelas outras regras ou voltam para a lista<br>**Campo de texto** (a subcategoria certa, se a regra estava errada): Tira a regra com --soltar, cria a certa e reimporta | regra.py --tirar --aplicar | Conversa |
 
 ## A qualquer momento
 

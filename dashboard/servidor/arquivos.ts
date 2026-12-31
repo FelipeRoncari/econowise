@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import Papa from 'papaparse'
 
 type Textos = Record<string, string>
-type Dicionario = Record<'pastas' | 'arquivos' | 'colunas' | 'nomes' | 'textos' | 'tela', Textos>
+type Dicionario = Record<'pastas' | 'arquivos' | 'colunas' | 'nomes' | 'textos' | 'tela' | 'cadastros', Textos>
 export type Resposta = { tipo: 'json' | 'csv'; corpo: string } | { erro: string } | null
 
 const PADRAO = 'pt-BR'
@@ -41,16 +41,18 @@ export function pastaDosDados(): string {
   return join(casa, nomes.find((n) => existsSync(join(casa, n, PERFIL))) ?? 'dados')
 }
 
-type Perfil = { tela: string; arquivos: string; moeda: string; erro?: string }
+type Perfil = { pessoa: string; tela: string; arquivos: string; moeda: string; pais: string; erro?: string }
 
 function lerPerfil(dados: string): Perfil {
   const perfil = join(dados, PERFIL)
-  if (!existsSync(perfil)) return { tela: PADRAO, arquivos: PADRAO, moeda: 'BRL' }
+  if (!existsSync(perfil)) return { pessoa: '', tela: PADRAO, arquivos: PADRAO, moeda: 'BRL', pais: 'BR' }
   const l = Papa.parse<Textos>(readFileSync(perfil, 'utf-8').replace(/^\ufeff/, ''), { header: true, skipEmptyLines: true }).data[0] ?? {}
-  const p = { tela: l.idioma || PADRAO, arquivos: l.idioma_arquivos || PADRAO, moeda: (l.moeda || 'BRL').toUpperCase() }
+  const moeda = (l.moeda || 'BRL').toUpperCase()
+  const p = { pessoa: l.nome ?? '', tela: l.idioma || PADRAO, arquivos: l.idioma_arquivos || PADRAO, moeda, pais: (l.pais || (moeda === 'BRL' ? 'BR' : '')).toUpperCase() }
   if (!IDIOMAS.includes(p.tela)) return { ...p, erro: `perfil.csv: idioma desconhecido: ${p.tela}` }
   if (!IDIOMAS.includes(p.arquivos)) return { ...p, erro: `perfil.csv: idioma_arquivos desconhecido: ${p.arquivos}` }
   if (!/^[A-Z]{3}$/.test(p.moeda)) return { ...p, erro: `perfil.csv: moeda desconhecida: ${p.moeda}` }
+  if (!/^([A-Z]{2})?$/.test(p.pais)) return { ...p, erro: `perfil.csv: pais desconhecido: ${p.pais}` }
   return p
 }
 
@@ -80,6 +82,22 @@ function ajusteNaTela(csv: string, arquivos: string, tela: string): string {
   return Papa.unparse([cabecalho, ...linhas.map((l) => l.map((v, i) => (textos.has(i) ? trocar(v) : v)))], { newline: '\n' })
 }
 
+/** Cadastros que chegam prontos, com descrições escritas pelo programa. */
+const COM_DESCRICAO = new Set(['categorias.csv', 'subcategorias.csv', 'movimentacoes.csv', 'classes_investimento.csv', 'tipos_investimento.csv'])
+
+/** A descrição que veio pronta aparece no idioma da tela, mesmo que o arquivo esteja noutro. A que a pessoa escreveu fica como está. */
+function descricoesNaTela(csv: string, arquivos: string, tela: string): string {
+  const de = arquivos === PADRAO ? new Map<string, string>() : inverter(dicionario(arquivos).cadastros)
+  const para = tela === PADRAO ? {} : dicionario(tela).cadastros
+  const [cabecalho = [], ...linhas] = Papa.parse<string[]>(csv, { skipEmptyLines: true }).data
+  const trocar = (v: string, i: number) => {
+    if (TRADUZIDAS.has(cabecalho[i])) return v
+    const pt = de.get(v) ?? v
+    return para[pt] ?? pt
+  }
+  return Papa.unparse([cabecalho, ...linhas.map((l) => l.map(trocar))], { newline: '\n' })
+}
+
 function paraDentro(csv: string, d: Dicionario): string {
   const colunas = inverter(d.colunas)
   const nomes = inverter(d.nomes)
@@ -98,14 +116,13 @@ function paraDentro(csv: string, d: Dicionario): string {
   return Papa.unparse([dentro, ...linhas.map((l) => l.map(valor))], { newline: '\n' })
 }
 
-/** Responde a /dados/<caminho>. null = não existe ou não é para o dashboard. */
+/** Responde a /dados/<caminho>. Com barra no fim, a lista da pasta (vazia se ela não existe). null = não existe ou não é para o dashboard. */
 export function responder(dados: string, caminho: string): Resposta {
-  if (caminho === PERFIL) return existsSync(join(dados, PERFIL)) ? { tipo: 'csv', corpo: readFileSync(join(dados, PERFIL), 'utf-8') } : null
-  const { tela, arquivos: idioma, moeda, erro } = lerPerfil(dados)
+  const { pessoa, tela, arquivos: idioma, moeda, pais, erro } = lerPerfil(dados)
   if (caminho === 'idioma.json') {
     if (erro) return { erro }
     const { nomes = {}, tela: textos = {} } = tela === PADRAO ? {} : dicionario(tela)
-    return { tipo: 'json', corpo: JSON.stringify({ idioma: tela, arquivos: idioma, moeda, nomes, tela: textos }) }
+    return { tipo: 'json', corpo: JSON.stringify({ pessoa, idioma: tela, arquivos: idioma, moeda, pais, nomes, tela: textos }) }
   }
   const [pasta, arquivo, ...resto] = caminho.split('/')
   if (!PASTAS.includes(pasta) || arquivo === undefined || resto.length || /[\\:]|^\.\.?$/.test(arquivo)) return null
@@ -114,18 +131,20 @@ export function responder(dados: string, caminho: string): Resposta {
   const d = idioma === PADRAO ? null : dicionario(idioma)
   const real = join(dados, d?.pastas[pasta] ?? pasta)
 
+  // 2026-01_banco_statement.csv -> 2026-01_banco_extrato.csv; rules.csv -> regras.csv
+  const parte = pasta === 'lancamentos' ? /[^_.]+(?=\.csv$)/ : /^[^.]+/
   if (!arquivo) {
-    if (!existsSync(real)) return null
     const origens = inverter(d?.arquivos ?? {})
-    // 2026-01_banco_statement.csv -> 2026-01_banco_extrato.csv
-    const nomes = readdirSync(real).filter((n) => statSync(join(real, n)).isFile())
-    return { tipo: 'json', corpo: JSON.stringify(nomes.map((n) => n.replace(/[^_.]+(?=\.csv$)/, (s) => origens.get(s) ?? s)).sort()) }
+    const nomes = existsSync(real) ? readdirSync(real).filter((n) => statSync(join(real, n)).isFile()) : []
+    return { tipo: 'json', corpo: JSON.stringify(nomes.map((n) => n.replace(parte, (s) => origens.get(s) ?? s)).sort()) }
   }
-  const nome = arquivo.replace(pasta === 'lancamentos' ? /[^_.]+(?=\.csv$)/ : /^[^.]+/, (s) => d?.arquivos[s] ?? s)
+  const nome = arquivo.replace(parte, (s) => d?.arquivos[s] ?? s)
   const alvo = join(real, nome)
   if (!existsSync(alvo) || !statSync(alvo).isFile()) return null
   const corpo = readFileSync(alvo, 'utf-8')
   if (!nome.endsWith('.csv')) return { tipo: 'json', corpo }
   const dentro = d ? paraDentro(corpo.replace(/^\ufeff/, ''), d) : corpo
-  return { tipo: 'csv', corpo: arquivo.endsWith('_ajuste.csv') && tela !== idioma ? ajusteNaTela(dentro, idioma, tela) : dentro }
+  if (tela === idioma) return { tipo: 'csv', corpo: dentro }
+  if (arquivo.endsWith('_ajuste.csv')) return { tipo: 'csv', corpo: ajusteNaTela(dentro, idioma, tela) }
+  return { tipo: 'csv', corpo: pasta === 'cadastros' && COM_DESCRICAO.has(arquivo) ? descricoesNaTela(dentro, idioma, tela) : dentro }
 }
