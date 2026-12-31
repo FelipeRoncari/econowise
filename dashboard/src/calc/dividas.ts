@@ -19,7 +19,7 @@ export type DividaCalculada = {
   parcela: number
   taxa: number // ao mês, embutida no saldo e nas parcelas
   jurosMes: number | null // ao mês, do cadastro ou, sem ele, do contrato
-  cetAno: number | null // ao ano: o do contrato ou, sem ele, o calculado pelo valor contratado e pelas parcelas
+  cetAno: number | null // ao ano: o do contrato ou, sem ele, o calculado pelo valor contratado e pelas parcelas, nunca menor que os juros
   cetDoContrato: boolean
   total: number | null
   pagas: number
@@ -140,7 +140,8 @@ export function calcularDivida(x: Divida, ref: string): DividaCalculada {
     id: x.id, nome: x.nome, credor: x.credor, tipo: x.subcategoria, aberta, contratado, original: saldoInicial, parcela, taxa, total, pagas, restantes, saldo, vencimentos, nasceu, quitacao, saldoEm, ultima,
     jurosMes: taxaCadastro ?? taxaContrato,
     cetDoContrato: cet !== null,
-    cetAno: cet !== null ? cet / 100 : taxaContrato ? (1 + taxaContrato) ** 12 - 1 : taxaCadastro !== null ? (1 + taxaCadastro) ** 12 - 1 : null,
+    // o CET inclui os juros: a estimativa nunca fica abaixo da taxa informada
+    cetAno: cet !== null ? cet / 100 : taxaContrato || taxaCadastro !== null ? (1 + Math.max(taxaContrato ?? 0, taxaCadastro ?? 0)) ** 12 - 1 : null,
     jurosRestantes: aberta ? depois.reduce((s, v) => s + v.juros, 0) : 0,
     totalPago: parcela * pagas + (!ativa && ref >= fechou ? (quitacao?.valor ?? 0) : 0),
     proxima: depois[0] ?? null,

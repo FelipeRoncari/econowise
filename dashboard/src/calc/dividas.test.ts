@@ -42,6 +42,20 @@ describe('cronograma', () => {
   })
 })
 
+describe('CET estimado', () => {
+  const cet = (valor_contratado: string, mais = {}) => calcularDivida(divida({ ...comum, valor_contratado, ...mais }), '2026-12-16').cetAno!
+  it('valor contratado menor que o das parcelas: o CET fica acima dos juros', () => {
+    expect(cet('9500')).toBeGreaterThan(0.35)
+  })
+  it('valor contratado que daria menos que os juros informados: valem os juros, que o CET inclui', () => {
+    expect(cet('10900')).toBeCloseTo(1.02 ** 12 - 1, 10)
+    expect(cet('')).toBeCloseTo(1.02 ** 12 - 1, 10)
+  })
+  it('o do contrato vale sempre', () => {
+    expect(cet('10900', { cet_anual: '31.5' })).toBeCloseTo(0.315, 10)
+  })
+})
+
 describe('cadastros que não fecham', () => {
   it('banco conta menos parcelas pagas que os meses descontados: o fim do contrato manda', () => {
     // desconto em folha de set a jun; o banco só repassou 2 das 4 parcelas até dezembro

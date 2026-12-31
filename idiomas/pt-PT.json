@@ -1260,7 +1260,7 @@
   "Saldo, custo e prazo de cada contrato ativo: quanto falta pagar, quanto já foi pago e quanto ainda será pago de juros até a quitação.": "Saldo, custo e prazo de cada contrato ativo: quanto falta pagar, quanto já foi pago e quanto ainda será pago de juros até à liquidação.",
   "Nenhuma dívida ativa.": "Nenhuma dívida ativa.",
   "Na linha Total, os juros são a média dos contratos pelo peso do saldo.": "Na linha Total, os juros são a média dos contratos pelo peso do saldo.",
-  "Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros.": "Sem a TAEG do contrato, ela é estimada pelo valor contratado e pelas prestações, sem comissões nem seguros.",
+  "Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros, e nunca fica abaixo dos juros informados.": "Sem a TAEG do contrato, ela é estimada pelo valor contratado e pelas prestações, sem comissões nem seguros, e nunca fica abaixo dos juros indicados.",
   "Vale conferir o saldo no banco: o saldo e as parcelas que faltam não combinam com os juros do contrato em {nomes}.": "Vale a pena conferir o saldo no banco: o saldo e as prestações que faltam não batem certo com os juros do contrato em {nomes}.",
   "{nome} (dariam {pct} ao mês)": "{nome} (dariam {pct} ao mês)",
   "À Vista": "A Pronto",

@@ -1260,7 +1260,7 @@
   "Saldo, custo e prazo de cada contrato ativo: quanto falta pagar, quanto já foi pago e quanto ainda será pago de juros até a quitação.": "Solde, coût et durée de chaque contrat actif : ce qui reste à payer, ce qui a été payé et les intérêts encore à payer jusqu'au solde.",
   "Nenhuma dívida ativa.": "Aucune dette active.",
   "Na linha Total, os juros são a média dos contratos pelo peso do saldo.": "Sur la ligne Total, le taux est la moyenne des contrats, pondérée par le solde.",
-  "Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros.": "Sans le TAEG du contrat, il est estimé d'après le montant emprunté et les échéances, sans frais ni assurances.",
+  "Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros, e nunca fica abaixo dos juros informados.": "Sans le TAEG du contrat, il est estimé d'après le montant emprunté et les échéances, sans frais ni assurances, et n'est jamais inférieur au taux d'intérêt indiqué.",
   "Vale conferir o saldo no banco: o saldo e as parcelas que faltam não combinam com os juros do contrato em {nomes}.": "Le solde mérite d'être vérifié auprès de la banque : le solde et les échéances restantes ne correspondent pas aux intérêts du contrat pour {nomes}.",
   "{nome} (dariam {pct} ao mês)": "{nome} (soit {pct} par mois)",
   "À Vista": "Comptant",

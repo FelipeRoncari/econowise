@@ -1260,7 +1260,7 @@
   "Saldo, custo e prazo de cada contrato ativo: quanto falta pagar, quanto já foi pago e quanto ainda será pago de juros até a quitação.": "Balance, cost and term of each active contract: how much is left to pay, how much has been paid and how much interest is still to come until it is paid off.",
   "Nenhuma dívida ativa.": "No active debts.",
   "Na linha Total, os juros são a média dos contratos pelo peso do saldo.": "On the Total row, interest is the average of the contracts, weighted by balance.",
-  "Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros.": "Without the contract's APR, it is estimated from the amount borrowed and the installments, without fees or insurance.",
+  "Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros, e nunca fica abaixo dos juros informados.": "Without the contract's APR, it is estimated from the amount borrowed and the installments, without fees or insurance, and is never lower than the interest rate you entered.",
   "Vale conferir o saldo no banco: o saldo e as parcelas que faltam não combinam com os juros do contrato em {nomes}.": "Worth checking the balance with the bank: the balance and the installments left do not match the contract's interest in {nomes}.",
   "{nome} (dariam {pct} ao mês)": "{nome} (would mean {pct} per month)",
   "À Vista": "In Full",

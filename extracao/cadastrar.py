@@ -273,6 +273,10 @@ def _conferir_divida(l: Linha) -> tuple[list[str], list[str]]:
             avisos.append(f"o saldo ({saldo:.2f}) é maior que as {resta} parcelas que faltam somadas ({parcela * resta:.2f}): confira os números com a pessoa")
         elif saldo and l["taxa_mensal"] and abs((conta := taxa_embutida(saldo, parcela, resta)) - float(l["taxa_mensal"])) > 0.5:
             avisos.append(f"pelos números, os juros são {conta:.2f}% ao mês, e o informado é {l['taxa_mensal']}%: confira com a pessoa")
+    if l["valor_contratado"] and l["parcela_valor"] and total and l["taxa_mensal"]:
+        # acima da taxa é comum (tarifa e seguro entram na parcela); abaixo, algum dos números está errado
+        if (conta := taxa_embutida(float(l["valor_contratado"]), float(l["parcela_valor"]), int(total))) < float(l["taxa_mensal"]) - 0.5:
+            avisos.append(f"pelo valor contratado e pelas parcelas, os juros seriam {conta:.2f}% ao mês, menos que os {l['taxa_mensal']}% informados: confira com a pessoa (parcela que diminui com o tempo dá essa diferença)")
     if l.get("cet_anual") and l["taxa_mensal"] and float(l["cet_anual"]) + 0.5 < ((1 + float(l["taxa_mensal"]) / 100) ** 12 - 1) * 100:
         avisos.append("o CET por ano é menor que os juros por ano, e ele inclui os juros: confira com a pessoa")
     return erros, avisos

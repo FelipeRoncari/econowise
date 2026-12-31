@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -11,4 +12,6 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: { port: 5173, strictPort: false },
+  // o primeiro teste de cada arquivo carrega as bibliotecas; em computador ocupado, passa dos 5 s de padrão
+  test: { testTimeout: 30_000 },
 })

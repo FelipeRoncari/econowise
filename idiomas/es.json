@@ -1260,7 +1260,7 @@
   "Saldo, custo e prazo de cada contrato ativo: quanto falta pagar, quanto já foi pago e quanto ainda será pago de juros até a quitação.": "Saldo, costo y plazo de cada contrato activo: cuánto falta pagar, cuánto ya se pagó y cuánto se pagará aún de intereses hasta liquidarlo.",
   "Nenhuma dívida ativa.": "Ninguna deuda activa.",
   "Na linha Total, os juros são a média dos contratos pelo peso do saldo.": "En la fila Total, los intereses son el promedio de los contratos según el peso del saldo.",
-  "Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros.": "Sin la TAE del contrato, se estima por el importe contratado y las cuotas, sin comisiones ni seguros.",
+  "Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros, e nunca fica abaixo dos juros informados.": "Sin la TAE del contrato, se estima por el importe contratado y las cuotas, sin comisiones ni seguros, y nunca es menor que los intereses que indicaste.",
   "Vale conferir o saldo no banco: o saldo e as parcelas que faltam não combinam com os juros do contrato em {nomes}.": "Vale la pena confirmar el saldo en el banco: el saldo y las cuotas que faltan no cuadran con los intereses del contrato en {nomes}.",
   "{nome} (dariam {pct} ao mês)": "{nome} (darían {pct} al mes)",
   "À Vista": "Al Contado",

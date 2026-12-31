@@ -306,7 +306,7 @@ function TabelaDividas({ abertas }: { abertas: DividaCalculada[] }) {
       {abertas.length > 0 && (
         <p className="m-0 text-[12px] leading-normal text-[#64748b]">
           {t('Na linha Total, os juros são a média dos contratos pelo peso do saldo.')}{' '}
-          {abertas.some((x) => !x.cetDoContrato && x.cetAno !== null) && t('Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros.')}{' '}
+          {abertas.some((x) => !x.cetDoContrato && x.cetAno !== null) && t('Sem o CET do contrato, ele é estimado pelo valor contratado e pelas parcelas, sem tarifas nem seguros, e nunca fica abaixo dos juros informados.')}{' '}
           {divergem.length > 0 &&
             t('Vale conferir o saldo no banco: o saldo e as parcelas que faltam não combinam com os juros do contrato em {nomes}.', {
               nomes: divergem.map((x) => t('{nome} (dariam {pct} ao mês)', { nome: x.nome, pct: formatarPct(x.taxa, 2) })).join(', '),

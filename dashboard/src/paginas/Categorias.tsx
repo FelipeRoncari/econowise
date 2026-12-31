@@ -193,7 +193,7 @@ function Estrutura({ hoje }: { hoje: string }) {
         altura={640}
         limite={60}
         nivelInicial={1}
-        larguraNome={aba === 'movimentacao' ? 520 : 270}
+        larguraNome={aba === 'movimentacao' ? 520 : 260}
         controles={
           <Marcador marcado={soUsados} onChange={setSoUsados}>
             {aba === 'investimento' ? t('Só Itens com Saldo') : t('Só Itens com Lançamentos')}

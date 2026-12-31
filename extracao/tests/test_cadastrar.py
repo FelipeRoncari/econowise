@@ -92,7 +92,7 @@ def test_mudar_um_item_nao_apaga_o_resto(pasta):
 
 def test_divida_como_no_formulario(pasta):
     a, p = pasta
-    r = cadastra("dividas", dict(nome="Moto", credor="Banco Exemplo", subcategoria=a.fora("Financiamento de veículo"), valor_contratado="12000", saldo_devedor="8.000,00", parcela_valor="450",
+    r = cadastra("dividas", dict(nome="Moto", credor="Banco Exemplo", subcategoria=a.fora("Financiamento de veículo"), valor_contratado="10800", saldo_devedor="8.000,00", parcela_valor="450",
                                  taxa_mensal="1,5", parcelas_total="30", parcelas_restantes="20", proximo_vencimento="2026-07-05"))
     l = ler(a, p, "dividas")[0]
     assert (l["id"], l["categoria"], l["subcategoria"], l["parcelas_pagas"], l["dia_vencimento"], l["inicio"], l["fim"], l["data_saldo"], l["status"]) == (
@@ -116,6 +116,13 @@ def test_divida_avisa_juros_e_cet_que_nao_batem():
     assert preparar("dividas", [base | {"taxa_mensal": "1.5"}]).avisos == []
     assert "os juros são 1.50% ao mês, e o informado é 3%" in preparar("dividas", [base | {"taxa_mensal": "3"}]).avisos[0]
     assert "CET por ano é menor" in preparar("dividas", [base | {"taxa_mensal": "1.5", "cet_anual": "12"}]).avisos[0]
+
+
+def test_divida_avisa_valor_contratado_que_nao_fecha_com_os_juros():
+    base = dict(nome="X", credor="B", subcategoria="Empréstimo pessoal", saldo_devedor="8000", parcela_valor="465.96", parcelas_total="20", parcelas_pagas="0", taxa_mensal="1.5")
+    avisos = lambda contratado: preparar("dividas", [base | {"valor_contratado": contratado}]).avisos  # noqa: E731
+    assert avisos("8000") == [] and avisos("7000") == []  # a parcela pode embutir tarifa e seguro
+    assert "os juros seriam 0.33% ao mês, menos que os 1.5% informados" in avisos("9000")[0]
 
 
 def test_divida_recusa(pasta):
