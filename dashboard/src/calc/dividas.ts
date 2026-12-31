@@ -1,5 +1,6 @@
 import type { Dados, Divida } from '@/dados/carregar'
-import { diaNoMes, mesDe, mesesDoIntervalo, mesesEntre, somarMeses } from '@/lib/datas'
+import { diaNoMes, diasEntre, mesDe, mesesDoIntervalo, mesesEntre, somarMeses } from '@/lib/datas'
+import { nome } from '@/lib/idioma'
 import { parcelaPrice, parcelasAteQuitar, taxaDaParcela, taxaQueIguala, valorPresente } from './credito'
 
 /**
@@ -28,6 +29,7 @@ export type DividaCalculada = {
   jurosRestantes: number
   totalPago: number
   proxima: Vencimento | null
+  ateProxima: number // meses de juros até a próxima parcela: 1, salvo se o saldo do cadastro é o do dia
   ultima: string | null // mês da última parcela
   temDia: boolean // sem o dia de vencimento, só o mês é certo
   vencimentos: Vencimento[]
@@ -37,10 +39,14 @@ export type DividaCalculada = {
 }
 
 const num = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? null : Number(v))
+const MES = 365 / 12
 const mesDoCadastro = (v: string) => (/^\d{4}-\d{2}/.test(v) ? v.slice(0, 7) : null)
 const maior = (a: string, b: string) => (a > b ? a : b)
+/** Juros de `meses` meses, em fração do saldo. */
+const jurosAte = (taxa: number, meses: number) => (meses === 1 ? taxa : (1 + taxa) ** meses - 1)
 
-export function calcularDivida(x: Divida, ref: string): DividaCalculada {
+/** `entrou`: dia em que o dinheiro caiu na conta, quando o extrato mostra. */
+export function calcularDivida(x: Divida, ref: string, entrou?: string): DividaCalculada {
   const ativa = x.status === 'ativo'
   const parcela = num(x.parcela_valor) ?? 0
   const contratado = num(x.valor_contratado)
@@ -52,9 +58,9 @@ export function calcularDivida(x: Divida, ref: string): DividaCalculada {
   const [inicio, fim] = [mesDoCadastro(x.inicio), mesDoCadastro(x.fim)]
   const vence = (mes: string) => diaNoMes(mes, dia ?? 28)
   const taxaContrato = contratado && parcela && total ? taxaDaParcela(contratado, parcela, total) : null
-  const vencimento = (mes: string, taxa: number, antes: number, depois: number): Vencimento => {
-    const juros = valorPresente(parcela, taxa, antes) * taxa
-    return { mes, data: vence(mes), valor: parcela, juros, amortizacao: parcela - juros, saldo: valorPresente(parcela, taxa, depois) }
+  const vencimento = (mes: string, taxa: number, antes: number, depois: number, fator = 1): Vencimento => {
+    const juros = valorPresente(parcela, taxa, antes) * fator * taxa
+    return { mes, data: vence(mes), valor: parcela, juros, amortizacao: parcela - juros, saldo: valorPresente(parcela, taxa, depois) * fator }
   }
 
   const vencimentos: Vencimento[] = []
@@ -65,6 +71,7 @@ export function calcularDivida(x: Divida, ref: string): DividaCalculada {
   let saldoInicial: number
   let faltamNoCadastro: number | null = null
   let fechou = '' // dia em que uma dívida encerrada zerou
+  let [ate, mesDaProxima] = [1, '']
 
   if (ativa) {
     const saldo = num(x.saldo_devedor) ?? 0
@@ -88,14 +95,22 @@ export function calcularDivida(x: Divida, ref: string): DividaCalculada {
     if (faltam !== null && parcela) {
       const teto = total ?? Infinity
       const passados = mesesEntre(primeira, seguinte)
-      for (let m = passados; m >= 1; m--) vencimentos.push(vencimento(somarMeses(seguinte, -m), taxa, Math.min(teto, faltam + m), Math.min(teto, faltam + m - 1)))
+      // o banco pode contar menos parcelas pagas do que os meses já descontados (repasse atrasado): elas entram junto com a próxima
+      const proxima = faltam ? maior(seguinte, somarMeses(ultima!, 1 - faltam)) : seguinte
+      const k = faltam ? mesesEntre(proxima, ultima!) + 1 : 0
+      if (fecha && saldo && k === faltam && taxaCadastro !== null) {
+        // o banco informa o saldo de depois da última parcela ou o do dia, com os juros até ele: vale a leitura que combina com o contrato
+        const meses = diasEntre(dataSaldo, vence(proxima)) / MES
+        const noDia = taxaDaParcela(saldo, parcela, k, meses)
+        if (Math.abs(noDia - taxaCadastro) < Math.abs(taxa - taxaCadastro)) [taxa, ate] = [noDia, meses]
+      }
+      const fator = (1 + taxa) ** (1 - ate)
+      for (let m = passados; m >= 1; m--) vencimentos.push(vencimento(somarMeses(seguinte, -m), taxa, Math.min(teto, faltam + m), Math.min(teto, faltam + m - 1), fator))
       if (faltam > 0) {
-        // o banco pode contar menos parcelas pagas do que os meses já descontados (repasse atrasado): elas entram junto com a próxima
-        const proxima = maior(seguinte, somarMeses(ultima!, 1 - faltam))
-        const k = mesesEntre(proxima, ultima!) + 1
-        let resta = Math.min(saldo, valorPresente(parcela, taxa, k))
+        mesDaProxima = proxima
+        let resta = Math.min(saldo, valorPresente(parcela, taxa, k) * fator)
         for (let e = 1; e <= k; e++) {
-          const juros = resta * taxa
+          const juros = resta * jurosAte(taxa, e === 1 ? ate : 1)
           const valor = e === k ? resta + juros : Math.min(parcela, resta + juros)
           resta = e === k ? 0 : resta + juros - valor
           vencimentos.push({ mes: somarMeses(proxima, e - 1), data: vence(somarMeses(proxima, e - 1)), valor, juros, amortizacao: valor - juros, saldo: resta })
@@ -116,7 +131,7 @@ export function calcularDivida(x: Divida, ref: string): DividaCalculada {
     saldoInicial = contratado ?? valorPresente(parcela, taxa, n)
   }
 
-  const nasceu = vence(somarMeses(primeira, -1))
+  const nasceu = entrou ?? vence(somarMeses(primeira, -1))
   const saldoEm = (data: string) => {
     if (data < nasceu || (fechou && data >= fechou)) return 0
     let s = saldoInicial
@@ -145,14 +160,34 @@ export function calcularDivida(x: Divida, ref: string): DividaCalculada {
     jurosRestantes: aberta ? depois.reduce((s, v) => s + v.juros, 0) : 0,
     totalPago: parcela * pagas + (!ativa && ref >= fechou ? (quitacao?.valor ?? 0) : 0),
     proxima: depois[0] ?? null,
+    ateProxima: depois[0]?.mes === mesDaProxima ? ate : 1,
     temDia: dia !== null,
   }
+}
+
+const RECEBIDO = nome('Empréstimo recebido')
+
+/** Dia em que o dinheiro de cada contrato entrou: até 15% abaixo do contratado (imposto e tarifa), no mês da primeira parcela ou nos 3 antes dela. */
+export function entradas(d: Dados): Map<string, string> {
+  const livres = d.lancamentos.filter((l) => l.tipo === 'movimentacao' && l.subcategoria === RECEBIDO && l.valor > 0)
+  const r = new Map<string, string>()
+  for (const x of d.dividas) {
+    const [valor, inicio] = [num(x.valor_contratado), mesDoCadastro(x.inicio)]
+    if (!valor || !inicio) continue
+    const antes = (l: { data: string }) => mesesEntre(l.data, inicio)
+    const l = livres.filter((l) => l.valor <= valor * 1.001 && l.valor >= valor * 0.85 && antes(l) >= 0 && antes(l) <= 3).sort((a, b) => b.valor - a.valor || antes(a) - antes(b))[0]
+    if (!l) continue
+    r.set(x.id, l.data)
+    livres.splice(livres.indexOf(l), 1) // dois contratos iguais: uma entrada para cada um
+  }
+  return r
 }
 
 export type Dividas = ReturnType<typeof dividas>
 
 export function dividas(d: Dados, ref: string = d.ultimaData) {
-  const todas = d.dividas.map((x) => calcularDivida(x, ref))
+  const entrou = entradas(d)
+  const todas = d.dividas.map((x) => calcularDivida(x, ref, entrou.get(x.id)))
   const abertas = todas.filter((x) => x.aberta).sort((a, b) => b.saldo - a.saldo)
   /** Parcelas de um intervalo de dias, de todas as dívidas que existiam ou existirão nele. */
   const entre = (ini: string, fim: string) => {
@@ -182,7 +217,11 @@ export function dividas(d: Dados, ref: string = d.ultimaData) {
 }
 
 export type Estrategia = { extra: number; agora: number; ordem: 'juros' | 'saldo'; reduzir: 'prazo' | 'parcela'; rolar: boolean }
-type Situacao = { id: string; nome: string; taxa: number; saldo: number; parcela: number; restantes: number; proxima: string }
+/** A taxa das contas é a do contrato: a diferença é só arredondamento e dias até a parcela. */
+export const combina = (x: DividaCalculada) => x.jurosMes === null || Math.abs(x.taxa - x.jurosMes) <= 0.002
+
+/** `juros`: a taxa para mostrar, a mesma da tabela de dívidas quando as duas combinam. `taxa`: a das contas. */
+type Situacao = { id: string; nome: string; taxa: number; juros: number; saldo: number; parcela: number; restantes: number; proxima: string; ate: number }
 export type Simulacao = {
   meses: { mes: string; saldo: number; pago: number; juros: number }[] // `pago`: parcelas mais antecipação; o que se paga hoje entra em `hoje`
   hoje: number
@@ -198,7 +237,7 @@ export function ordenar(abertas: DividaCalculada[], ordem: Estrategia['ordem']):
     .filter((x) => x.restantes && x.proxima)
     .map((x) => {
       const futuras = x.vencimentos.filter((v) => v.data >= x.proxima!.data).length
-      return { id: x.id, nome: x.nome, taxa: x.taxa, saldo: Math.min(x.saldo, valorPresente(x.parcela, x.taxa, futuras)), parcela: x.parcela, restantes: futuras, proxima: x.proxima!.mes }
+      return { id: x.id, nome: x.nome, taxa: x.taxa, juros: combina(x) ? (x.jurosMes ?? x.taxa) : x.taxa, saldo: Math.min(x.saldo, valorPresente(x.parcela, x.taxa, futuras) * (1 + x.taxa) ** (1 - x.ateProxima)), parcela: x.parcela, restantes: futuras, proxima: x.proxima!.mes, ate: x.ateProxima }
     })
     .sort((a, b) => (ordem === 'juros' ? b.taxa - a.taxa || a.saldo - b.saldo : a.saldo - b.saldo || b.taxa - a.taxa))
 }
@@ -217,7 +256,7 @@ export function simular(lista: Situacao[], e: Estrategia): Simulacao {
       if (x.saldo < 0.005) {
         x.saldo = 0
         r.fim.set(x.id, mes)
-      } else if (e.reduzir === 'parcela') x.parcela = parcelaPrice(x.saldo, x.taxa, x.restantes)
+      } else if (e.reduzir === 'parcela') x.parcela = parcelaPrice(x.saldo * (1 + x.taxa) ** (x.ate - 1), x.taxa, x.restantes)
     }
     r.antecipado += valor - resta
     return valor - resta
@@ -232,7 +271,8 @@ export function simular(lista: Situacao[], e: Estrategia): Simulacao {
     let juros = 0
     for (const x of ds) {
       if (!x.saldo || mes < x.proxima) continue
-      const j = x.saldo * x.taxa
+      const j = x.saldo * jurosAte(x.taxa, x.ate)
+      x.ate = 1
       // na última parcela do contrato vai o que sobrou: o repasse atrasado e os arredondamentos do banco terminam aqui
       const p = x.restantes <= 1 ? x.saldo + j : Math.min(x.parcela, x.saldo + j)
       x.saldo += j - p

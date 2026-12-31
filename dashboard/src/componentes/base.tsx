@@ -235,11 +235,14 @@ export function Explicacao({ titulo, children }: { titulo: string; children: Rea
 }
 
 /** Faixa amarela com um aviso sobre os dados. */
-export function Aviso({ children }: { children: ReactNode }) {
+export function Aviso({ acao, children }: { acao?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-[13px] leading-normal text-[#1f2937]">
-      <AlertTriangle size={16} color="#b45309" className="mt-0.5 shrink-0" aria-hidden />
-      <span>{children}</span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-[13px] leading-normal text-[#1f2937]">
+      <span className="flex min-w-0 items-start gap-2">
+        <AlertTriangle size={16} color="#b45309" className="mt-0.5 shrink-0" aria-hidden />
+        <span>{children}</span>
+      </span>
+      {acao}
     </div>
   )
 }

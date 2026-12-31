@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { valorPresente } from './credito'
+import { parcelaPrice, valorPresente } from './credito'
 import { anteciparOuInvestir, calcularDivida, dividas, ordenar, retornoDaAntecipacao, SEM_ANTECIPAR, simular } from './dividas'
-import { dados, divida } from './ficticio.test-util'
+import { dados, divida, lanc } from './ficticio.test-util'
 
 // R$ 10.000 a 2% ao mês em 10 parcelas de R$ 1.113,27; 4 pagas até o dia do saldo
 const P = 1113.2653
@@ -42,6 +42,50 @@ describe('cronograma', () => {
   })
 })
 
+describe('saldo do dia, com parcela adiantada', () => {
+  // 5 pagas em dezembro: a de janeiro foi adiantada, e a próxima vence em 10/02, daqui a 56 dias
+  const meses = 56 / (365 / 12)
+  const hoje = saldo(5) * 1.02 ** (1 - meses)
+  const x = calcularDivida(divida({ ...comum, parcelas_pagas: '5', saldo_devedor: String(hoje) }), '2026-12-16')
+  it('os juros são os do contrato, e o cronograma fecha', () => {
+    expect(x.taxa).toBeCloseTo(0.02, 8)
+    expect([x.proxima!.data, x.ultima, x.restantes]).toEqual(['2027-02-10', '2027-06', 5])
+    expect(x.saldo).toBeCloseTo(hoje, 4)
+    expect(x.jurosRestantes).toBeCloseTo(5 * P - hoje, 4)
+    expect(x.vencimentos.at(-1)!.saldo).toBeCloseTo(0, 6)
+  })
+  it('a simulação dá os mesmos juros e a mesma última parcela', () => {
+    const sem = simular(ordenar([x], 'juros'), SEM_ANTECIPAR)
+    expect(sem.juros).toBeCloseTo(x.jurosRestantes, 4)
+    expect(sem.meses.at(-1)!.pago).toBeCloseTo(P, 4)
+  })
+  it('reduzir a parcela: as cinco ficam iguais', () => {
+    const com = simular(ordenar([x], 'juros'), { ...SEM_ANTECIPAR, agora: 1000, reduzir: 'parcela' })
+    const nova = parcelaPrice((hoje - 1000) * 1.02 ** (meses - 1), 0.02, 5)
+    expect(com.meses).toHaveLength(5)
+    for (const m of com.meses) expect(m.pago).toBeCloseTo(nova, 4)
+  })
+  it('sem os juros do contrato, conta um mês até a próxima', () => {
+    expect(calcularDivida(divida({ ...comum, taxa_mensal: '', parcelas_pagas: '5', saldo_devedor: String(hoje) }), '2026-12-16').taxa).toBeGreaterThan(0.025)
+  })
+})
+
+describe('dia em que a dívida começou', () => {
+  const credito = (data: string, valor: number) => lanc({ data, valor, tipo: 'movimentacao', categoria: 'Dívidas', subcategoria: 'Empréstimo recebido' })
+  const nasceu = (...ls: ReturnType<typeof lanc>[]) => dividas(dados({ dividas: [divida(comum)], lancamentos: ls, ultimaData: '2026-12-16' })).todas[0]
+  it('é o dia em que o dinheiro entrou, se o extrato mostra', () => {
+    const x = nasceu(credito('2026-08-28', 9700))
+    expect([x.nasceu, x.saldoEm('2026-08-27'), x.saldoEm('2026-08-28')]).toEqual(['2026-08-28', 0, 10000])
+  })
+  it('sem entrada que combine, um mês antes da primeira parcela', () => {
+    expect([nasceu(), nasceu(credito('2026-08-28', 5000)), nasceu(credito('2026-04-28', 9700)), nasceu(credito('2026-10-28', 9700))].map((x) => x.nasceu)).toEqual(Array(4).fill('2026-08-10'))
+  })
+  it('dois contratos iguais: uma entrada para cada um', () => {
+    const d = dados({ dividas: [divida(comum), divida({ ...comum, id: 'b' })], lancamentos: [credito('2026-08-20', 9700), credito('2026-08-28', 9700)], ultimaData: '2026-12-16' })
+    expect(dividas(d).todas.map((x) => x.nasceu).sort()).toEqual(['2026-08-20', '2026-08-28'])
+  })
+})
+
 describe('CET estimado', () => {
   const cet = (valor_contratado: string, mais = {}) => calcularDivida(divida({ ...comum, valor_contratado, ...mais }), '2026-12-16').cetAno!
   it('valor contratado menor que o das parcelas: o CET fica acima dos juros', () => {
@@ -73,6 +117,14 @@ describe('cadastros que não fecham', () => {
   it('sem dia, início e fim: conta a partir do saldo', () => {
     const x = calcularDivida(divida({ ...comum, dia_vencimento: '', inicio: '', fim: '' }), '2026-12-16')
     expect([x.temDia, x.vencimentos[0].mes, x.ultima, x.vencimentos.length]).toEqual([false, '2026-08', '2027-05', 10])
+  })
+  it('a taxa mostrada é a do contrato quando combina com a das contas; quando não, é a que fecha', () => {
+    const mostrada = (saldo_devedor: number) => ordenar([calcularDivida(divida({ ...comum, saldo_devedor: String(saldo_devedor) }), '2026-12-16')], 'juros')[0]
+    const [perto, longe] = [mostrada(saldo(6) + 5), mostrada(saldo(6) - 200)]
+    expect(perto.taxa).not.toBe(0.02)
+    expect(perto.juros).toBe(0.02)
+    expect(longe.juros).toBe(longe.taxa)
+    expect(longe.taxa).toBeGreaterThan(0.025)
   })
   it('sem número de parcelas: o prazo sai da taxa', () => {
     const x = calcularDivida(divida({ ...comum, parcelas_total: '', parcelas_pagas: '', inicio: '', fim: '' }), '2026-12-16')

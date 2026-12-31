@@ -1,14 +1,15 @@
 import { useMemo } from 'react'
 import { Popover } from 'radix-ui'
 import { AlertTriangle, Check, ClipboardCheck } from 'lucide-react'
-import type { Dados, TipoLancamento } from '@/dados/carregar'
+import type { Dados, Lancamento, TipoLancamento } from '@/dados/carregar'
 import { useDados } from '@/dados/contexto'
+import { foraDosTotais, noPeriodo, soma } from '@/calc/financas'
 import { codigoDestino, pendentes, semConta, type Destino, type Pendente } from '@/calc/pendentes'
 import { CHIP } from '@/lib/cores'
 import { dataLonga, formatarInteiro, formatarValor } from '@/lib/formato'
 import { t, tn } from '@/lib/idioma'
 import { usePreferencia } from '@/lib/preferencias'
-import { CardPainel } from './base'
+import { Aviso, CardPainel } from './base'
 import { CampoLista, Marcador, type OpcaoLista } from './Campos'
 import { Chip } from './Listas'
 import { BotaoCopiar } from './Pedido'
@@ -112,8 +113,8 @@ function Item({ g, r, opcoes, mudar }: { g: Pendente; r: Resposta; opcoes: Opcao
   )
 }
 
-/** Situação e botão "Revisar", que abre o painel "Itens para Confirmar". */
-export function Revisar() {
+/** Situação e botão "Revisar", que abre o painel "Itens para Confirmar". `chip={false}`: só o botão. */
+export function Revisar({ chip = true }: { chip?: boolean }) {
   const { dados } = useDados()
   const { grupos, de, mudar, abertos, prontos } = useRespostas()
   const opcoes = useMemo(() => ({ entrada: destinos(dados, true), saida: destinos(dados, false) }), [dados])
@@ -127,10 +128,12 @@ export function Revisar() {
   const comSugestao = abertos.filter((g) => de(g).destino)
   return (
     <span className="inline-flex flex-wrap items-center gap-2.5">
-      <Chip cor="#1f2937" fundo={abertos.length ? CHIP.amarelo.fundo : CHIP.azul.fundo}>
-        {abertos.length ? <AlertTriangle size={14} aria-hidden /> : <ClipboardCheck size={14} aria-hidden />}
-        {abertos.length ? tn(abertos.length, '{n} Item para Confirmar', '{n} Itens para Confirmar') : prontos.length ? tn(prontos.length, '{n} Resposta para Gravar', '{n} Respostas para Gravar') : tn(grupos.length, '{n} Item Ignorado', '{n} Itens Ignorados')}
-      </Chip>
+      {chip && (
+        <Chip cor="#1f2937" fundo={abertos.length ? CHIP.amarelo.fundo : CHIP.azul.fundo}>
+          {abertos.length ? <AlertTriangle size={14} aria-hidden /> : <ClipboardCheck size={14} aria-hidden />}
+          {abertos.length ? tn(abertos.length, '{n} Item para Confirmar', '{n} Itens para Confirmar') : prontos.length ? tn(prontos.length, '{n} Resposta para Gravar', '{n} Respostas para Gravar') : tn(grupos.length, '{n} Item Ignorado', '{n} Itens Ignorados')}
+        </Chip>
+      )}
       <Popover.Root>
         <Popover.Trigger asChild>
           <button type="button" className="btn-s">
@@ -143,6 +146,8 @@ export function Revisar() {
               <h3 className="m-0 text-[15px] font-semibold">{t('Itens para Confirmar')}</h3>
               <p className="m-0 mt-0.5 text-[12.5px] text-[#4b5563]">
                 {t('Itens sem Classificação de Categoria e Subcategoria')} · {tn(abertos.length, '{n} Pendente', '{n} Pendentes')}
+                <br />
+                {t('Ficam fora dos totais até você confirmar.')}
               </p>
             </div>
             <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2.5 overflow-y-auto p-4">
@@ -165,6 +170,21 @@ export function Revisar() {
         </Popover.Portal>
       </Popover.Root>
     </span>
+  )
+}
+
+/** Avisa que os totais da página não contam o que falta classificar no período. `quais`: só o que mudaria os números dela. `naFatura`: página de cartões, onde a fatura já conta tudo. */
+export function AvisoPendentes({ quais, naFatura = false }: { quais: (l: Lancamento) => boolean; naFatura?: boolean }) {
+  const { dados, periodo } = useDados()
+  const fora = useMemo(() => dados.lancamentos.filter((l) => foraDosTotais(l) && noPeriodo(l.data, periodo) && quais(l)), [dados, periodo, quais])
+  if (!fora.length) return null
+  const campos = { valor: formatarValor(soma(fora, (l) => Math.abs(l.valor))) }
+  return (
+    <Aviso acao={<Revisar chip={false} />}>
+      {naFatura
+        ? tn(fora.length, '{n} compra sem classificação no período ({valor}) está na fatura, mas fora dos gastos por cartão e por categoria até você confirmar o que é.', '{n} compras sem classificação no período ({valor}) estão nas faturas, mas fora dos gastos por cartão e por categoria até você confirmar o que são.', campos)
+        : tn(fora.length, '{n} lançamento sem classificação no período ({valor}) está fora dos totais desta página até você confirmar o que é.', '{n} lançamentos sem classificação no período ({valor}) estão fora dos totais desta página até você confirmar o que são.', campos)}
+    </Aviso>
   )
 }
 

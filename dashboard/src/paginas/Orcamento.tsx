@@ -10,6 +10,7 @@ import { FiltroPeriodo } from '@/componentes/FiltroPeriodo'
 import { TipConteudo, type Ponto, type Serie } from '@/componentes/Grafico'
 import { BarraUso, Chip } from '@/componentes/Listas'
 import { BotaoCopiar, BotaoPedido } from '@/componentes/Pedido'
+import { AvisoPendentes } from '@/componentes/Revisar'
 import { TabelaPeriodos, type LinhaTabela } from '@/componentes/Tabelas'
 import { ehAporte, ehDespesa, inicioDaChave, noPeriodo, soma, valorAbs } from '@/calc/financas'
 import { mesesFechados } from '@/calc/fluxos'
@@ -27,6 +28,7 @@ const R = formatarValorInteiro
 const P = comPct
 const comSinal = (v: number) => `${v > 0 ? '+' : ''}${R(v)}`
 const CHEIO: Agrupamento[] = ['ano', 'trimestre', 'mes']
+const saiu = (l: Lancamento) => l.valor < 0
 
 const NOME_SEGMENTO: Record<string, string> = { [SEM_SEGMENTO]: t('Sem classificação') }
 const nomeSegmento = (s: string) => NOME_SEGMENTO[s] ?? nome(s)
@@ -211,8 +213,10 @@ function Cards({ m }: { m: Mes }) {
 function DestinoDaReceita({ m }: { m: Mes }) {
   const { plano } = m
   const semDestino = Math.max(0, plano.receita - plano.gastos - plano.totalFuturo)
+  const semSegmento = soma(m.despesas.filter((l) => !l.segmento))
   const linhas = [
     ...SEGMENTOS.map(([s, cor]) => ({ nome: nome(s), cor, valor: porSegmento(plano, s), real: soma(m.despesas.filter((l) => l.segmento === s)) })),
+    ...(semSegmento >= 0.5 ? [{ nome: NOME_SEGMENTO[SEM_SEGMENTO], cor: '#cbd5e1', valor: 0, real: semSegmento, semPlano: true }] : []),
     { nome: t('Futuro'), cor: CORES_PLANO.Futuro, valor: plano.totalFuturo, real: aportado(m.aportes) },
     { nome: t('Falta alocar'), cor: CORES_PLANO['Falta alocar'], valor: semDestino, real: null },
   ]
@@ -239,9 +243,7 @@ function DestinoDaReceita({ m }: { m: Mes }) {
                     {l.nome}
                   </span>
                 </th>
-                <td>
-                  {R(l.valor)} {P(l.valor, plano.receita)}
-                </td>
+                <td>{'semPlano' in l ? '—' : `${R(l.valor)} ${P(l.valor, plano.receita)}`}</td>
                 <td>{l.real === null ? '—' : R(l.real)}</td>
               </tr>
             ))}
@@ -417,7 +419,7 @@ function Execucao({ m }: { m: Mes }) {
         controles={
           <span className="inline-flex items-center gap-2 text-[12.5px] text-[#4b5563]">
             <span aria-hidden className="inline-block h-3.5 w-[2px] rounded bg-[#1f2937]" />
-            {t('Ritmo do mês ({pct}). Conta fixa já paga não conta como excesso.', { pct: formatarPct(m.ritmo) })}
+            {t('Ritmo do mês ({pct}). Conta fixa e parcela já lançadas não contam como excesso.', { pct: formatarPct(m.ritmo) })}
           </span>
         }
       />
@@ -674,15 +676,11 @@ export default function Orcamento() {
         <FiltroPeriodo />
       </Cabecalho>
       {m.sugestao && (
-        <Aviso>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span>
-              {t('Sem orçamento cadastrado em {mes}. Os valores planejados abaixo são uma sugestão: a média dos 3 últimos meses fechados e as parcelas das dívidas. Copie, ajuste e peça ao Claude para cadastrar.', { mes: mesCurto(m.mes) })}
-            </span>
-            <BotaoCopiar texto={pedidoSugestao} rotulo={t('Copiar Sugestão')} className="btn-s" />
-          </span>
+        <Aviso acao={<BotaoCopiar texto={pedidoSugestao} rotulo={t('Copiar Sugestão')} className="btn-s" />}>
+          {t('Sem orçamento cadastrado em {mes}. Os valores planejados abaixo são uma sugestão: a média dos 3 últimos meses fechados e as parcelas das dívidas. Copie, ajuste e peça ao Claude para cadastrar.', { mes: mesCurto(m.mes) })}
         </Aviso>
       )}
+      <AvisoPendentes quais={saiu} />
       <Cards m={m} />
 
       <Secao titulo={t('Plano do Mês')} />

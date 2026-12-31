@@ -21,6 +21,7 @@ import argparse
 import re
 import sys
 import uuid
+from calendar import monthrange
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
@@ -247,14 +248,26 @@ def _divida(l: Linha, ajuda: Linha, antes: Linha | None) -> None:
         l["data_saldo"] = _hoje().isoformat()
 
 
-def taxa_embutida(saldo: float, parcela: float, n: int) -> float:
-    """Taxa por mês, em %, que faz `n` parcelas valerem `saldo` hoje."""
-    vale = lambda i: parcela * n if abs(i) < 1e-9 else parcela * (1 - (1 + i) ** -n) / i  # noqa: E731
+def taxa_embutida(saldo: float, parcela: float, n: int, ate: float = 1) -> float:
+    """Taxa por mês, em %, que faz `n` parcelas valerem `saldo` hoje; a primeira vence daqui a `ate` meses."""
+    vale = lambda i: (parcela * n if abs(i) < 1e-9 else parcela * (1 - (1 + i) ** -n) / i) * (1 + i) ** (1 - ate)  # noqa: E731
     menor, maior = -0.5, 5.0
     for _ in range(80):
         meio = (menor + maior) / 2
         menor, maior = (meio, maior) if vale(meio) > saldo else (menor, meio)
     return (menor + maior) / 2 * 100
+
+
+def _taxa_do_saldo(l: Linha, saldo: float, parcela: float, resta: int) -> float:
+    """O banco informa o saldo de depois da última parcela, ou o do dia, com os juros até ele. Vale a leitura que combina com os juros informados.
+    Mesma escolha de calcularDivida() em dashboard/src/calc/dividas.ts."""
+    contas = [taxa_embutida(saldo, parcela, resta)]
+    if l["fim"] and l["data_saldo"]:
+        ano, mes = map(int, _somar_meses(l["fim"][:7], 1 - resta).split("-"))
+        proxima = date(ano, mes, min(int(l["dia_vencimento"] or 28), monthrange(ano, mes)[1]))
+        if (dias := (proxima - date.fromisoformat(l["data_saldo"])).days) >= 0:  # antes disso, o banco conta menos parcelas pagas que os meses
+            contas.append(taxa_embutida(saldo, parcela, resta, dias / (365 / 12)))
+    return min(contas, key=lambda c: abs(c - float(l["taxa_mensal"])))
 
 
 def _conferir_divida(l: Linha) -> tuple[list[str], list[str]]:
@@ -271,7 +284,7 @@ def _conferir_divida(l: Linha) -> tuple[list[str], list[str]]:
         saldo, parcela, resta = float(l["saldo_devedor"]), float(l["parcela_valor"]), int(total) - int(pagas)
         if saldo > parcela * resta * 1.01:
             avisos.append(f"o saldo ({saldo:.2f}) é maior que as {resta} parcelas que faltam somadas ({parcela * resta:.2f}): confira os números com a pessoa")
-        elif saldo and l["taxa_mensal"] and abs((conta := taxa_embutida(saldo, parcela, resta)) - float(l["taxa_mensal"])) > 0.5:
+        elif saldo and l["taxa_mensal"] and abs((conta := _taxa_do_saldo(l, saldo, parcela, resta)) - float(l["taxa_mensal"])) > 0.5:
             avisos.append(f"pelos números, os juros são {conta:.2f}% ao mês, e o informado é {l['taxa_mensal']}%: confira com a pessoa")
     if l["valor_contratado"] and l["parcela_valor"] and total and l["taxa_mensal"]:
         # acima da taxa é comum (tarifa e seguro entram na parcela); abaixo, algum dos números está errado

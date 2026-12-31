@@ -1,7 +1,7 @@
 import type { Cartao, Dados, Lancamento } from '@/dados/carregar'
 import { diaNoMes, diasEntre, fimDoMes, mesDe, mesesDoIntervalo, somarDias, somarMeses } from '@/lib/datas'
 import { nome } from '@/lib/idioma'
-import { ehDespesa, noPeriodo, soma, valorAbs } from './financas'
+import { ehDespesa, ehFixa, foraDosTotais, noPeriodo, soma, valorAbs } from './financas'
 import type { Periodo } from '@/lib/periodos'
 
 const DIVIDAS = nome('Dívidas')
@@ -65,10 +65,28 @@ function comprasDaFatura(linhas: Lancamento[], anterior: Lancamento[], cartao: s
     for (const { l, n, total } of abertas)
       r.push({
         id: l.id, nome: l.descricao, cartao, categoria: l.categoria, paga: n, total, valor: -l.valor, mes, ultima: somarMeses(mes, total - n), primeira: somarMeses(mes, 1 - n), resta: -l.valor * (total - n), lancada: false,
-        emDividas: l.categoria === DIVIDAS || l.tipo !== 'despesa',
+        emDividas: l.categoria === DIVIDAS || (!foraDosTotais(l) && !ehDespesa(l)),
       })
   }
   return r
+}
+
+/** As compras de `antes` cuja parcela seguinte ainda não está em `depois`. */
+function semSeguinte(antes: Parcelada[], depois: Parcelada[]): Parcelada[] {
+  const nela = [...depois]
+  return antes.filter((p) => {
+    const i = nela.findIndex((x) => x.nome === p.nome && x.total === p.total && x.paga > p.paga && Math.abs(x.valor - p.valor) < 1)
+    if (i >= 0) nela.splice(i, 1)
+    return i < 0
+  })
+}
+
+/** Parcelas de compra que ainda vão cair no mês de `ref`: a 4/10, quando a última foi a 3/10 do mês anterior. */
+export function parcelasALancar(despesas: Lancamento[], ref: string): Parcelada[] {
+  const compras = despesas.filter((l) => l.parcela && !ehFixa(l) && l.categoria !== DIVIDAS && l.data <= ref)
+  const [mes, anterior, antes] = [0, -1, -2].map((n) => somarMeses(mesDe(ref), n))
+  const de = (m: string) => compras.filter((l) => mesDe(l.data) === m)
+  return semSeguinte(comprasDaFatura(de(anterior), de(antes), '', anterior).filter((p) => p.paga < p.total), comprasDaFatura(de(mes), de(anterior), '', mes))
 }
 
 export type SituacaoCartao = {
@@ -120,15 +138,8 @@ export function cartoes(d: Dados, ref: string = d.ultimaData) {
     if (ultima) {
       const penultima = somarMeses(ultima, -1)
       parceladas = comprasDaFatura(faturas.get(ultima)!, faturas.get(penultima) ?? [], id, ultima)
-      if (ultima >= mesAberta) {
-        // fatura ainda aberta: a parcela deste mês pode não ter sido lançada, e a compra continua valendo pela fatura anterior
-        const nela = parceladas.map((p) => ({ ...p }))
-        for (const p of comprasDaFatura(faturas.get(penultima) ?? [], faturas.get(somarMeses(ultima, -2)) ?? [], id, penultima)) {
-          const i = nela.findIndex((x) => x.nome === p.nome && x.total === p.total && x.paga > p.paga && Math.abs(x.valor - p.valor) < 1)
-          if (i >= 0) nela.splice(i, 1)
-          else parceladas.push(p)
-        }
-      }
+      // fatura ainda aberta: a parcela deste mês pode não ter sido lançada, e a compra continua valendo pela fatura anterior
+      if (ultima >= mesAberta) parceladas.push(...semSeguinte(comprasDaFatura(faturas.get(penultima) ?? [], faturas.get(somarMeses(ultima, -2)) ?? [], id, penultima), parceladas))
       // parcela lançada numa fatura que ainda não fechou não foi paga: conta como a próxima
       parceladas = parceladas.map((p) => (p.mes < mesAberta ? p : { ...p, paga: p.paga - 1, mes: somarMeses(p.mes, -1), resta: p.resta + p.valor, lancada: true })).filter((p) => p.total > p.paga)
     }
@@ -137,7 +148,7 @@ export function cartoes(d: Dados, ref: string = d.ultimaData) {
 
     const aberta = total(mesAberta)
     const fechadas = meses.filter((m) => m < mesAberta).slice(-3)
-    const avulsas = soma(fechadas.flatMap((m) => faturas.get(m)!).filter((l) => ehDespesa(l) && !l.parcela))
+    const avulsas = soma(fechadas.flatMap((m) => faturas.get(m)!).filter((l) => (ehDespesa(l) || (foraDosTotais(l) && l.valor < 0)) && !l.parcela), (l) => -l.valor)
     const porDia = fechadas.length ? avulsas / (fechadas.length * 30) : 0
     const naoLancadas = parceladas.reduce((s, p) => s + (!p.lancada && faltam(p)[0]?.mes === mesAberta ? p.valor : 0), 0)
     const jaNaFatura = parceladas.reduce((s, p) => s + (p.lancada ? p.valor : 0), 0)

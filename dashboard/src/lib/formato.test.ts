@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarCompacto, formatarEixo, formatarPct } from './formato'
+import { formatarCompacto, formatarEixo, formatarPct, formatarValorInteiro, formatarVariacao } from './formato'
 import { chavePeriodo, chavesDoPeriodo, rotuloPeriodo } from './periodos'
 
 describe('formato (docs/econowise-dashboard-estado.md)', () => {
@@ -10,6 +10,13 @@ describe('formato (docs/econowise-dashboard-estado.md)', () => {
     expect(formatarCompacto(2_000_000_000)).toBe('2,0 bi')
     expect(formatarCompacto(857)).toBe('857')
     expect(formatarCompacto(-2100)).toBe('−2,1 mil')
+  })
+  it('meio real arredonda igual com e sem sinal', () => {
+    const semEspaco = (x: string) => x.replace(/\s/g, ' ')
+    expect(semEspaco(formatarValorInteiro(12.5))).toBe('R$ 13')
+    expect(semEspaco(formatarValorInteiro(-12.5))).toBe('−R$ 13')
+    expect(semEspaco(formatarVariacao(147.5, 160).valor)).toBe('−R$ 13')
+    expect(semEspaco(formatarValorInteiro(-0.4))).toBe('R$ 0')
   })
   it('eixo Y sem casa obrigatória', () => {
     expect(formatarEixo(5000)).toBe('5 mil')

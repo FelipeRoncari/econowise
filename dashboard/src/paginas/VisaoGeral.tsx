@@ -13,7 +13,7 @@ import { RodapeOrcado } from '@/componentes/RodapeOrcado'
 import { Rosca } from '@/componentes/Rosca'
 import { Sugestoes } from '@/componentes/Sugestoes'
 import { ControlesTabela, TabelaDetalhamento, TabelaPeriodos } from '@/componentes/Tabelas'
-import { antes, ehDespesa, ehFixa, ehReceita, mesAnterior, noPeriodo, soma, somaPorPeriodo } from '@/calc/financas'
+import { antes, ehDespesa, ehFixa, ehReceita, foraDosTotais, mesAnterior, noPeriodo, soma, somaPorPeriodo } from '@/calc/financas'
 import { SEM_SEGMENTO, orcamentos, ritmoDoMes, segmentoDe } from '@/calc/orcamento'
 import { patrimonio } from '@/calc/patrimonio'
 import { linhasPorCategoria, nosDetalhamento, rankingCategorias } from '@/calc/series'
@@ -33,6 +33,7 @@ const R = formatarValorInteiro
 function Faixa() {
   const { dados } = useDados()
   const total = dados.lancamentos.filter((l) => !l.derivado).length
+  const fora = soma(dados.lancamentos.filter(foraDosTotais), (l) => Math.abs(l.valor))
   return (
     <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2 rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-2.5 text-[13px] text-[#4b5563]">
       <span className="inline-flex items-center gap-1.5">
@@ -42,7 +43,8 @@ function Faixa() {
       <span>
         {tn(dados.arquivos.length, '{n} arquivo processado', '{n} arquivos processados')} · {tn(total, '{q} lançamento', '{q} lançamentos', { q: formatarInteiro(total) })}
       </span>
-      <span className="ml-auto">
+      <span className="ml-auto flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        {fora > 0 && <span>{t('Fora dos totais até você confirmar: {valor}', { valor: R(fora) })}</span>}
         <Revisar />
       </span>
     </div>

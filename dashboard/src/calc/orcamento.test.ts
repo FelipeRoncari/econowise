@@ -97,6 +97,7 @@ describe('situação e régua', () => {
     expect(regua(p).map((g) => [g.planejado, g.limite])).toEqual([[4000, 5000], [500, 3000], [2500, 2000]])
   })
   it('gasto fixo soma só as contas fixas', () => {
-    expect(gastoFixo([lanc({ data: '2026-12-01', valor: -900 }), lanc({ data: '2026-12-02', valor: -100, periodicidade: 'Variável' })])).toBe(900)
+    const variavel = { valor: -100, periodicidade: 'Variável' }
+    expect(gastoFixo([lanc({ data: '2026-12-01', valor: -900 }), lanc({ data: '2026-12-02', ...variavel }), lanc({ data: '2026-12-02', parcela: '2/6', ...variavel })])).toBe(1_000)
   })
 })

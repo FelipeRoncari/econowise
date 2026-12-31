@@ -50,7 +50,7 @@ NOMES = {
                empresa="Entreprise Exemple", cliente="Client Exemple", feira="Marché du Quartier", aula="Cours Particulier", porque="Parler avec des clients à l'étranger"),
 }
 
-SALARIO, SALARIO_NOVO = 9700, 10200
+SALARIO, SALARIO_NOVO = 10700, 11200
 # subcategoria, valor, dia do mês
 FIXAS = [("Aluguel", 2100, 5), ("Condomínio", 480, 10), ("Internet Residência", 109.9, 12), ("Celular", 59.9, 15), ("Plano de saúde", 428, 8), ("Academia e esportes", 109.9, 6)]
 CONSUMO = [("Energia elétrica", 176, 0.25, 14), ("Água e esgoto", 88, 0.12, 16)]
@@ -120,7 +120,7 @@ class Demonstracao:
         banco = self.txt["banco2"] if conta == self.cartoes[2] else self.txt["banco"]
         return self.n.Lancamento(
             data=d, descricao_original=f"{descricao} {parcela}".strip(), descricao=descricao, valor=Decimal(f"{valor:.2f}"), instituicao=banco, conta_ou_cartao=conta,
-            forma_pagamento=forma, arquivo_origem="demonstracao", tipo="movimentacao" if movimento else c.get("tipo", "despesa"),
+            forma_pagamento=forma, arquivo_origem="demonstracao", tipo="movimentacao" if movimento else c.get("tipo", ""),  # sem classificação, o tipo fica vazio
             categoria=movimento[0] if movimento else c.get("categoria", ""), subcategoria=movimento[1] if movimento else ("" if incerto else sub),
             segmento=c.get("segmento", ""), periodicidade=c.get("periodicidade", ""), parcela=parcela, status="para_classificar" if incerto else "classificado")
 
@@ -198,15 +198,15 @@ class Demonstracao:
 
     def fechar_faturas(self) -> dict[int, dict[date, list]]:
         faturas: dict[int, dict[date, list]] = {}
+        pago = ("Cartões", "Pagamento da fatura")
         for n, compras in self.compras.items():
             por_mes: dict[date, list] = {}
             for l in sorted(compras, key=lambda l: l.data):
                 por_mes.setdefault(self.mes_da_fatura(n, l.data), []).append(l)
             for mes in sorted(por_mes):
                 vence = mes.replace(day=self.corte[n][1])
-                total = -float(sum(l.valor for l in por_mes[mes]))
+                total = -float(sum(l.valor for l in por_mes[mes] if l.subcategoria != pago[1]))  # o pagamento que aparece nela quitou a fatura anterior
                 if vence <= self.hoje and total > 0:
-                    pago = ("Cartões", "Pagamento da fatura")
                     self.na_conta(vence, -total, "", "debito_automatico", movimento=pago, descricao=f"{self.arq.nome_na_tela(pago[1])} {self.txt['cartao' if n == 1 else 'cartao2']}")
                     recebido = self.lanc(vence, total, "", self.cartoes[n], "credito", movimento=pago)
                     por_mes.setdefault(self.mes_da_fatura(n, vence), []).append(recebido)
@@ -252,7 +252,7 @@ class Demonstracao:
             ("reserva", self.txt["reserva"], "Reserva", "D+0", "", 520, 7, aporte("Aporte na reserva de emergência"), 9800),
             ("viagem", self.txt["viagem"], "Meta", "D+1", "", 340, 7, aporte("Aporte em metas e sonhos"), 0),
             ("longo", self.txt["longo"], "Longo prazo", "", mais_meses(self.hoje, 15), 0, 7, aporte("Aporte em investimentos"), 7500),
-            ("prefixado", self.txt["prefixado"], "Longo prazo", "", mais_meses(self.hoje, 34), 280, 9, aporte("Aporte em investimentos"), 0),
+            ("prefixado", self.txt["prefixado"], "Meta", "", mais_meses(self.hoje, 34), 1000, 9, aporte("Aporte em investimentos"), 0),
             ("antigo", self.txt["antigo"], "Longo prazo", "", "", 0, 7, aporte("Aporte em investimentos"), 4200),
         ]
         ativos, movs = [], []
@@ -285,8 +285,8 @@ class Demonstracao:
         k, em = self.k, lambda n: mais_meses(self.hoje, n).isoformat()  # noqa: E731
         self.gravar("metas.csv", [
             dict(id="viagem", nome=self.txt["viagem"], tipo="", valor_alvo=f"{9000 * k:.2f}", valor_atual="", data_alvo=em(8), aporte_mensal=f"{340 * k:.2f}", ativo_vinculado="viagem", prioridade="1", status="ativo"),
-            dict(id="notebook", nome=self.txt["notebook"], tipo="", valor_alvo=f"{6500 * k:.2f}", valor_atual=f"{2100 * k:.2f}", data_alvo=em(9), aporte_mensal=f"{300 * k:.2f}", ativo_vinculado="", prioridade="2", status="ativo"),
-            dict(id="casa", nome=self.txt["casa"], tipo="", valor_alvo=f"{60000 * k:.2f}", valor_atual=f"{11400 * k:.2f}", data_alvo=em(46), aporte_mensal=f"{1300 * k:.2f}", ativo_vinculado="", prioridade="3", status="ativo"),
+            dict(id="notebook", nome=self.txt["notebook"], tipo="", valor_alvo=f"{6500 * k:.2f}", valor_atual=f"{4100 * k:.2f}", data_alvo=em(9), aporte_mensal=f"{300 * k:.2f}", ativo_vinculado="", prioridade="2", status="ativo"),
+            dict(id="casa", nome=self.txt["casa"], tipo="", valor_alvo=f"{50000 * k:.2f}", valor_atual="", data_alvo=em(46), aporte_mensal=f"{1000 * k:.2f}", ativo_vinculado="prefixado", prioridade="3", status="ativo"),
             dict(id="curso", nome=self.txt["feita"], tipo="", valor_alvo=f"{2400 * k:.2f}", valor_atual=f"{2400 * k:.2f}", data_alvo=em(-2), aporte_mensal="", ativo_vinculado="", prioridade="", status="concluida",
                  observacao=self.txt["porque"], realizada_em=em(-3)),
         ])
@@ -297,14 +297,14 @@ class Demonstracao:
                   ("despesa", "Moradia", "", 3500), ("despesa", "Alimentação", "Supermercado e Açougue", 1200), ("despesa", "Alimentação", "Feira e Hortifruti", 260), ("despesa", "Alimentação", "Padaria", 110),
                   ("despesa", "Alimentação", "Delivery", 280), ("despesa", "Alimentação", "Restaurantes, bares e cafés", 340), ("despesa", "Transporte", "", 660), ("despesa", "Saúde", "", 640), ("despesa", "Dívidas", "", 1720),
                   ("despesa", "Lazer e Entretenimento", "", 220), ("despesa", "Vestuário", "", 150), ("despesa", "Higiene e Limpeza", "", 210), ("despesa", "Pets", "", 140), ("despesa", "Outros", "", 120), ("despesa", "Educação", "", 160),
-                  ("movimentacao", futuro, "Aporte na reserva de emergência", 520), ("movimentacao", futuro, "Aporte em metas e sonhos", 340), ("movimentacao", futuro, "Aporte em investimentos", 280)]
+                  ("movimentacao", futuro, "Aporte na reserva de emergência", 520), ("movimentacao", futuro, "Aporte em metas e sonhos", 640), ("movimentacao", futuro, "Aporte em investimentos", 1000)]
         ini, novo = f"{self.inicio:%Y-%m-%d}", f"{mais_meses(self.inicio, 9):%Y-%m-%d}"
         base = [dict(tipo=t, categoria=c, subcategoria=s, valor_mensal=f"{v * self.k:.2f}", vigencia_inicio=ini, observacao="") for t, c, s, v in linhas]
         base.append(dict(base[3], valor_mensal=f"{1250 * self.k:.2f}", vigencia_inicio=novo))  # valor que mudou no meio do caminho
         self.gravar("orcamento.csv", base)
 
     def montar_contas(self) -> None:
-        self.gravar("contas.csv", [dict(id=self.conta, instituicao=self.txt["banco"], apelido=self.txt["conta"], tipo="corrente", agencia="", conta_mascarada="", saldo_inicial=f"{27500 * self.k:.2f}",
+        self.gravar("contas.csv", [dict(id=self.conta, instituicao=self.txt["banco"], apelido=self.txt["conta"], tipo="corrente", agencia="", conta_mascarada="", saldo_inicial=f"{20500 * self.k:.2f}",
                                         data_saldo_inicial=(self.inicio - timedelta(days=1)).isoformat(), ativa="sim")])
         self.gravar("cartoes.csv", [
             dict(id=self.cartoes[n], instituicao=self.txt[banco], apelido=self.txt[nome], bandeira="", final="", dia_fechamento=self.corte[n][0], dia_vencimento=self.corte[n][1],

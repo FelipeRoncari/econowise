@@ -20,6 +20,17 @@ it('projeção do mês: variáveis no ritmo diário e conta fixa que ainda não 
   expect(da('Moradia') + da('Alimentação')).toBeCloseTo(p.projecao)
 })
 
+it('projeção do mês: parcela entra uma vez, sem virar ritmo diário', () => {
+  const compra = (data: string, parcela: string, valor: number, descricao: string) => lanc({ data, valor, parcela, descricao, subcategoria: 'Móveis e utilidades do lar', periodicidade: 'Variável' })
+  const ls = [
+    compra('2026-10-08', '3/10', -300, 'Sofá'), compra('2026-11-08', '4/10', -300, 'Sofá'), compra('2026-12-08', '5/10', -300, 'Sofá'),
+    compra('2026-11-20', '2/6', -90, 'Fogão'), compra('2026-11-20', '6/6', -70, 'Mesa'), // a 3/6 cai no dia 20; a mesa acabou
+    lanc({ data: '2026-12-02', valor: -50, categoria: 'Alimentação', subcategoria: 'Delivery', periodicidade: 'Variável' }),
+  ]
+  expect(projecaoDoMes(ls, '2026-12-10', [])).toEqual({ gasto: 350, porDia: 5, restantes: 21, aLancar: 90, projecao: 350 + 5 * 21 + 90 })
+  expect(projecaoDoMes(ls, '2026-12-05', []).aLancar).toBe(390) // a do sofá também ainda vai cair
+})
+
 it('a pagar: parcela de dívida vem do cadastro, sem contar de novo o lançamento repetido', () => {
   const emprestimo = { categoria: 'Dívidas', subcategoria: 'Empréstimo pessoal', segmento: 'Dívidas' }
   const lancamentos = [...todoMes('2026-08', '2026-11', { valor: -500, ...emprestimo }, '20'), ...todoMes('2026-08', '2026-12', { valor: -1000, subcategoria: 'Aluguel' }, '05')]

@@ -10,7 +10,7 @@ import { BotaoPedido } from '@/componentes/Pedido'
 import { NomeItem, TabelaItens, type ColunaItem } from '@/componentes/TabelaItens'
 import { compromissos } from '@/calc/compromissos'
 import { referenciaAoAno } from '@/calc/credito'
-import type { DividaCalculada } from '@/calc/dividas'
+import { combina, type DividaCalculada } from '@/calc/dividas'
 import { inicioDaChave } from '@/calc/financas'
 import { CHIP, COR, PALETA_PROJECAO } from '@/lib/cores'
 import { fimDoMes, mesDe, mesesEntre, somarDias } from '@/lib/datas'
@@ -299,7 +299,7 @@ function TabelaDividas({ abertas }: { abertas: DividaCalculada[] }) {
     { titulo: t('Última Parcela'), celula: (x) => (x.ultima ? mesCurto(x.ultima) : t('Sem prazo')), ordem: (x) => x.ultima ?? '9999', total: '' },
   ]
   // o que falta pagar não combina com os juros do contrato: saldo desatualizado, ou custo que não está na taxa
-  const divergem = abertas.filter((x) => x.restantes && x.jurosMes !== null && Math.abs(x.taxa - x.jurosMes) > 0.002)
+  const divergem = abertas.filter((x) => x.restantes && !combina(x))
   return (
     <CardPainel titulo={t('Dívidas')} subtitulo={t('Saldo, custo e prazo de cada contrato ativo: quanto falta pagar, quanto já foi pago e quanto ainda será pago de juros até a quitação.')}>
       <TabelaItens itens={abertas} colunas={colunas} chave={(x) => x.id} altura={520} vazio={t('Nenhuma dívida ativa.')} />

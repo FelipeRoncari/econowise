@@ -5,9 +5,14 @@ import { t } from '@/lib/idioma'
 
 export type FatiaRosca = { nome: string; valor: number; detalhe?: string }
 
-/** Agrupa as fatias além da paleta em "Demais" (última cor). Ordena do maior para o menor. */
+/**
+ * Agrupa as fatias além da paleta em "Demais" (última cor). Ordena do maior para o menor.
+ * Sem ordenar, a cor é da posição na lista: a fatia zerada sai, e as outras não trocam de cor.
+ */
 export function fatiasComCor(fatias: FatiaRosca[], paleta: string[], nomeDemais = t('Demais categorias'), ordenar = true) {
-  const positivas = fatias.filter((f) => f.valor > 0.005)
+  const temValor = (f: FatiaRosca) => f.valor > 0.005
+  if (!ordenar && fatias.length <= paleta.length) return fatias.map((f, i) => ({ ...f, cor: paleta[i] })).filter(temValor)
+  const positivas = fatias.filter(temValor)
   const ord = ordenar ? positivas.sort((a, b) => b.valor - a.valor) : positivas
   const lista = ord.length > paleta.length ? [...ord.slice(0, paleta.length - 1), { nome: nomeDemais, valor: ord.slice(paleta.length - 1).reduce((s, f) => s + f.valor, 0) }] : ord
   return lista.map((f, i) => ({ ...f, cor: paleta[i] }))

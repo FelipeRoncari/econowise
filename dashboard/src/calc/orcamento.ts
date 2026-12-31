@@ -1,7 +1,7 @@
 import type { Dados, Lancamento, Orcamento } from '@/dados/carregar'
 import { diasEntre, diasNoMes, fimDoMes, mesDe, mesesAntes, mesesDoIntervalo } from '@/lib/datas'
 import { nome } from '@/lib/idioma'
-import { ehAporte, ehDespesa, ehFixa, ehReceita, valorAbs } from './financas'
+import { caiDeUmaVez, ehAporte, ehDespesa, ehReceita, valorAbs } from './financas'
 
 /**
  * Orçamento base zero: a receita prevista do mês dividida em gastos (por segmento e categoria) e futuro (aportes).
@@ -207,8 +207,8 @@ export type Situacao = 'no_ritmo' | 'acima' | 'abaixo'
 export const ritmoDoMes = (ref: string) => Number(ref.slice(8, 10)) / diasNoMes(mesDe(ref))
 
 /**
- * Gasto: acima se passou do orçado, ou se anda mais de 5 pontos à frente do esperado. Conta fixa cai de uma vez, então a parte `fixo` do que
- * se gastou é esperada inteira; o resto segue o ritmo do mês. Futuro: o contrário, abaixo se o aporte está mais de 5 pontos atrás do mês.
+ * Gasto: acima se passou do orçado, ou se anda mais de 5 pontos à frente do esperado. Conta fixa e parcela caem de uma vez, então a parte
+ * `fixo` do que se gastou é esperada inteira; o resto segue o ritmo do mês. Futuro: o contrário, abaixo se o aporte está mais de 5 pontos atrás do mês.
  */
 export function situacao(planejado: number, realizado: number, ritmo: number, tipo: 'gasto' | 'futuro', fixo = 0): Situacao {
   const uso = planejado ? realizado / planejado : realizado > 0 ? Infinity : 0
@@ -217,8 +217,8 @@ export function situacao(planejado: number, realizado: number, ritmo: number, ti
   return uso > 1.0001 || uso > parte + (1 - parte) * ritmo + 0.05 ? 'acima' : 'no_ritmo'
 }
 
-/** Quanto do gasto é conta fixa. */
-export const gastoFixo = (ls: Lancamento[]) => somar(ls.filter(ehFixa).map(valorAbs))
+/** Quanto do gasto é conta fixa ou parcela. */
+export const gastoFixo = (ls: Lancamento[]) => somar(ls.filter(caiDeUmaVez).map(valorAbs))
 
 /** Régua 50/30/20 sobre a receita prevista. */
 export function regua(plano: Plano): { grupo: 'necessidades' | 'desejos' | 'futuro'; planejado: number; limite: number; fracaoLimite: number }[] {

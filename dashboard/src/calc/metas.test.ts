@@ -105,6 +105,9 @@ it('folga: balanço médio menos o que já vai para o futuro', () => {
   const lancamentos = [...todoMes('2026-08', '2026-11', { valor: 5_000 }, '05'), ...despesas, ...todoMes('2026-09', '2026-11', { valor: -400, tipo: 'movimentacao', categoria: 'Futuro · Aportes', subcategoria: 'Aporte em metas e sonhos' })]
   const f = folga(dados({ lancamentos, ultimaData: '2026-12-16' }))
   expect([f.balanco, Math.round(f.futuro), Math.round(f.valor), f.meses]).toEqual([1_800, 400, 1_400, 4])
+  // meta que não entrou no orçamento nem tem investimento: o aporte cadastrado ocupa a folga; a pausada, não
+  const comMetas = (aporte: string) => folga(dados({ lancamentos, ultimaData: '2026-12-16', metas: [meta({ valor_alvo: '9000', aporte_mensal: aporte }), meta({ id: 'p', valor_alvo: '9000', aporte_mensal: '700', status: 'pausada' })] })).futuro
+  expect([comMetas('900'), Math.round(comMetas('250'))]).toEqual([900, 400])
 })
 
 describe('simulador de meta nova', () => {

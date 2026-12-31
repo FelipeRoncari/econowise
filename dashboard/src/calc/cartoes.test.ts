@@ -40,6 +40,12 @@ describe('faturas', () => {
     // 20 dias até fechar, a 2.700 / 90 dias
     expect(c.aberta.projecao).toBeCloseTo(300 + 100 + 30 * 20, 6)
   })
+  it('compra ainda sem classificação já está na fatura, na projeção e nas parcelas', () => {
+    const semTipo = { tipo: '', categoria: '', subcategoria: '', segmento: '', periodicidade: '', status: 'para_classificar' }
+    const c = um([naFatura('2026-11', '2026-11-05', -900, semTipo), naFatura('2026-11', '2026-11-08', -100, { ...semTipo, parcela: '2/5' }), naFatura('2026-12', '2026-11-14', -300, semTipo)], '2026-11-22')
+    expect([c.aberta.total, c.parceladas.map((p) => p.paga), c.futuras]).toEqual([300, [2], 300])
+    expect(c.aberta.projecao).toBeCloseTo(300 + 100 + 30 * 20, 6)
+  })
   it('sem dias no cadastro e sem cadastro nenhum, ainda calcula', () => {
     expect(um(ls, '2026-11-16', cartao({ dia_fechamento: '', dia_vencimento: '', limite: '' }))).toMatchObject({ limite: null, vencimento: null, aPagar: { mes: '2026-11', vence: '2026-11-30' } })
     expect(cartoes(dados({ lancamentos: ls, ultimaData: '2026-11-16' })).ativos.map((c) => [c.id, c.nome])).toEqual([['c1', 'Banco Exemplo']])

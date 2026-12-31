@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { CalendarClock, CreditCard, Gauge, Layers, ReceiptText } from 'lucide-react'
+import type { Lancamento } from '@/dados/carregar'
 import { useDados } from '@/dados/contexto'
 import { Aviso, BarraRodape, Cabecalho, CardKpi, CardPainel, Secao, Variacao, Vazio, type LinhaCard } from '@/componentes/base'
 import { CardGrafico } from '@/componentes/Blocos'
@@ -7,6 +8,7 @@ import { FiltroPeriodo } from '@/componentes/FiltroPeriodo'
 import { TipConteudo, type Ponto, type Serie } from '@/componentes/Grafico'
 import { BarraUso, Chip } from '@/componentes/Listas'
 import { BotaoPedido } from '@/componentes/Pedido'
+import { AvisoPendentes } from '@/componentes/Revisar'
 import { Rosca } from '@/componentes/Rosca'
 import { NomeItem, TabelaItens, type ColunaItem } from '@/componentes/TabelaItens'
 import { custos, naFatura, type Parcelada, type SituacaoCartao } from '@/calc/cartoes'
@@ -23,6 +25,7 @@ import { SimuladorCompra } from './CartoesSimulador'
 const R = formatarValorInteiro
 const PROJECAO: Agrupamento[] = ['ano', 'trimestre', 'mes']
 const VERMELHO_CLARO = '#fde8ec'
+const compraNoCartao = (l: Lancamento) => l.valor < 0 && naFatura(l)
 
 /** As 3 maiores linhas de um card, e o resto somado: a pessoa pode ter muitos cartões. */
 function resumir<T>(itens: T[], linha: (x: T) => LinhaCard, valor: (x: T) => number): LinhaCard[] {
@@ -299,7 +302,8 @@ function FaturasPorCartao({ ativos, hoje, cores }: { ativos: SituacaoCartao[]; h
     <CardPainel titulo={t('Faturas por Cartão')} subtitulo={t('Fechamento, Vencimento, Faturas e Uso do Limite de Cada Cartão')}>
       <TabelaItens itens={ativos} colunas={colunas} chave={(c) => c.id} primeira={165} vazio={t('Nenhum cartão com fatura. Peça ao Claude para importar uma fatura ou cadastrar o cartão.')} />
       <p className="m-0 text-[12px] leading-normal text-[#64748b]">
-        {t('Projeção = o que já caiu na fatura aberta, as parcelas do mês e a média diária das compras avulsas das 3 últimas faturas até o fechamento. O melhor dia de compra é o seguinte ao fechamento: a compra só é cobrada na fatura do outro mês.')}
+        {t('Projeção = o que já caiu na fatura aberta, as parcelas do mês e a média diária das compras avulsas das 3 últimas faturas até o fechamento. O melhor dia de compra é o seguinte ao fechamento: a compra só é cobrada na fatura do outro mês.')}{' '}
+        {ativos.some((c) => c.parceladas.some((p) => p.lancada)) && t('Limite usado = faturas que ainda não venceram + parcelas futuras, contando uma vez só as que já estão na fatura aberta.')}
       </p>
     </CardPainel>
   )
@@ -338,7 +342,7 @@ function CustosPorCartao({ ids, nomes, cores }: { ids: string[]; nomes: Map<stri
 
 function ComprasParceladas({ itens, nomes }: { itens: Parcelada[]; nomes: Map<string, string> }) {
   const colunas: ColunaItem<Parcelada>[] = [
-    { titulo: t('Compra'), celula: (p) => <NomeItem nome={p.nome} detalhe={p.categoria} />, ordem: (p) => p.nome, total: t('Total') },
+    { titulo: t('Compra'), celula: (p) => <NomeItem nome={p.nome} detalhe={p.categoria || t('Para classificar')} />, ordem: (p) => p.nome, total: t('Total') },
     { titulo: t('Cartão'), celula: (p) => nomes.get(p.cartao), ordem: (p) => nomes.get(p.cartao) ?? '', total: '' },
     { titulo: t('Primeira Parcela'), celula: (p) => mesCurto(p.primeira), ordem: (p) => p.primeira, total: '' },
     {
@@ -413,6 +417,7 @@ export default function Cartoes() {
           {t('Falta cadastrar o dia de fechamento, o de vencimento ou o limite de: {cartoes}. Sem isso, as datas são estimadas e o uso do limite não aparece. Peça ao Claude: “cadastrar os dados do meu cartão”.', { cartoes: incompletos.map((c) => c.nome).join(', ') })}
         </Aviso>
       )}
+      <AvisoPendentes quais={compraNoCartao} naFatura />
       <Cards comp={comp} gastos={gastos} />
 
       <Secao titulo={t('Parcelas Futuras')} />

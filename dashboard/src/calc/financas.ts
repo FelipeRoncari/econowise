@@ -8,11 +8,15 @@ export const noPeriodo = (data: string, p: Periodo) => data >= p.inicio && data 
 /** Receita ou despesa (movimentações e investimentos ficam fora de receitas, despesas e balanço). */
 export const ehReceita = (l: Lancamento) => l.tipo === 'receita'
 export const ehDespesa = (l: Lancamento) => l.tipo === 'despesa'
+/** Falta classificar: sem tipo, não é receita nem despesa. Pode ser uma transferência ou o pagamento de uma fatura, que contariam duas vezes. */
+export const foraDosTotais = (l: Lancamento) => !l.tipo
 
 /** Valor positivo de uma receita ou despesa (despesa vem negativa no CSV). */
 export const valorAbs = (l: Lancamento) => (l.tipo === 'despesa' ? -l.valor : l.valor)
 
 export const ehFixa = (l: Lancamento) => l.periodicidade === 'Fixa'
+/** Cai uma vez no mês, em valor já conhecido: conta fixa ou parcela. Não segue o ritmo dos dias. */
+export const caiDeUmaVez = (l: Lancamento) => ehFixa(l) || l.parcela !== ''
 export const ehReserva = (a: Ativo) => a.finalidade === 'Reserva'
 
 const FUTURO = nome('Futuro · Aportes')

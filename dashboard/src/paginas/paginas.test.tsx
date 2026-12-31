@@ -49,7 +49,7 @@ const completa: Pasta = {
       [
         lanc(`${m}-05`, 6000 + 40 * i, 'receita', 'Salário e Trabalho', 'Salário'), lanc(`${m}-08`, -1800, 'despesa', 'Moradia', 'Aluguel'), lanc(`${m}-09`, -(700 + 13 * i), 'despesa', 'Alimentação', 'Supermercado e Açougue', { forma_pagamento: 'debito' }),
         lanc(`${m}-10`, -400, 'despesa', 'Dívidas', 'Empréstimo pessoal', { segmento: 'Dívidas' }), lanc(`${m}-12`, -500, 'movimentacao', 'Investimentos', 'Aporte'), lanc(`${m}-14`, -900, 'movimentacao', 'Cartões', 'Pagamento da fatura'),
-        ...(m === '2026-12' ? [lanc(`${m}-15`, -77.5, 'despesa', '', '', { descricao: 'Loja 0412', status: 'para_classificar', segmento: '', periodicidade: '' })] : []),
+        ...(m === '2026-12' ? [lanc(`${m}-15`, -77.5, '', '', '', { descricao: 'Loja 0412', status: 'para_classificar', segmento: '', periodicidade: '' })] : []),
       ],
     ]),
   ),
@@ -155,6 +155,13 @@ describe('as dez páginas', () => {
       expect(texto.match(QUEBRADO)?.[0], nome).toBeUndefined()
     }
   }, 30_000) // são dez páginas inteiras por caso
+
+  it('o que falta classificar fica fora dos totais, e a tela diz quanto', async () => {
+    const telas = await abrir(brasil)
+    expect(telas['Visão Geral']).toMatch(/Fora dos totais até você confirmar: R\$ 78/)
+    for (const nome of ['Despesas', 'Orçamento']) expect(telas[nome], nome).toMatch(/1 lançamento sem classificação no período \(R\$ 77,50\) está fora dos totais desta página/)
+    for (const nome of ['Receitas', 'Cartões']) expect(telas[nome], nome).not.toMatch(/sem classificação no período/) // é uma saída da conta
+  }, 30_000)
 
   it('fora do Brasil, nada de real, CDI, IR, IOF ou FGC na tela', async () => {
     const telas = await abrir(reinoUnido, { idioma: 'en', arquivos: 'en', moeda: 'GBP', pais: 'GB' })

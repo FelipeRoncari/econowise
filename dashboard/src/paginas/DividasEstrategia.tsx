@@ -222,7 +222,7 @@ export function EstrategiaDeQuitacao({ abertas, proximo, hoje }: { abertas: Divi
                       <span className="num inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eef1f6] text-[12px] font-semibold">{i + 1}</span>
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{x.nome}</span>
-                        <span className="block text-[11.5px] text-[#64748b]">{t('Juros de {pct} ao mês · saldo {valor}', { pct: formatarPct(x.taxa, 2), valor: R(x.saldo) })}</span>
+                        <span className="block text-[11.5px] text-[#64748b]">{t('Juros de {pct} ao mês · saldo {valor}', { pct: formatarPct(x.juros, 2), valor: R(x.saldo) })}</span>
                       </span>
                     </span>
                     <span className="shrink-0 text-right">

@@ -20,8 +20,8 @@ export function taxaQueIguala(valor: number, fluxo: (i: number) => number): numb
   return (de + ate) / 2
 }
 
-/** Juros ao mês embutidos em `n` parcelas iguais que quitam `valor`. */
-export const taxaDaParcela = (valor: number, parcela: number, n: number) => taxaQueIguala(valor, (i) => valorPresente(parcela, i, n))
+/** Juros ao mês embutidos em `n` parcelas iguais que quitam `valor`, a primeira daqui a `ate` meses. */
+export const taxaDaParcela = (valor: number, parcela: number, n: number, ate = 1) => taxaQueIguala(valor, (i) => valorPresente(parcela, i, n) * (1 + i) ** (1 - ate))
 
 /** Quantas parcelas quitam o saldo; Infinity se a parcela não cobre nem os juros. */
 export function parcelasAteQuitar(saldo: number, parcela: number, i: number): number {

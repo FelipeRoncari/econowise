@@ -141,11 +141,17 @@ export function metas(d: Dados, ref: string = d.ultimaData) {
 /** Saldo de uma meta num mês futuro, no ritmo do aporte, até completar o valor. */
 export const projetarMeta = (x: MetaCalculada, ref: string, mes: string) => (x.situacao === 'pausada' ? x.guardado : Math.max(x.guardado, Math.min(x.alvo, x.guardado + x.aporte * Math.max(0, mesesEntre(mesDe(ref), mes)))))
 
-/** Quanto sobra por mês para uma meta nova: o balanço médio dos últimos 12 meses fechados menos o que já está planejado para o futuro. */
+/**
+ * Quanto sobra por mês para uma meta nova: o balanço médio dos últimos 12 meses fechados menos o que já vai para o futuro. Vale o planejado no
+ * orçamento, ou a soma da reserva e das metas em andamento quando ela é maior: meta cadastrada sem entrar no orçamento também ocupa a folga.
+ */
 export function folga(d: Dados, ref: string = d.ultimaData) {
   const meses = new Set(mesesComDados(d, ref, 12))
   const orc = orcamentos(d)
-  const futuro = (orc.doMes(mesDe(ref)) ?? orc.sugerido()).totalFuturo
+  const m = metas(d, ref)
+  const deMeta = new Set(m.abertas.filter((x) => x.serie).map((x) => x.ativo!.id))
+  const daReserva = carteira(d).grupo(d.ativos.filter((a) => ehReserva(a) && !deMeta.has(a.id)).map((a) => a.id))
+  const futuro = Math.max((orc.doMes(mesDe(ref)) ?? orc.sugerido()).totalFuturo, m.aporte + Math.max(0, aporteMensal(daReserva, ref)))
   let balanco = 0
   for (const l of d.lancamentos) if (meses.has(mesDe(l.data))) balanco += ehReceita(l) ? valorAbs(l) : ehDespesa(l) ? -valorAbs(l) : 0
   const medio = meses.size ? balanco / meses.size : 0

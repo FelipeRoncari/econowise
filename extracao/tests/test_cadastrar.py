@@ -118,6 +118,15 @@ def test_divida_avisa_juros_e_cet_que_nao_batem():
     assert "CET por ano é menor" in preparar("dividas", [base | {"taxa_mensal": "1.5", "cet_anual": "12"}]).avisos[0]
 
 
+def test_divida_com_parcela_adiantada_nao_avisa():
+    # 5 parcelas de 135,87 a 6% ao mês. O saldo é o de 16/06, e a próxima só vence em 10/08: a de julho já foi paga
+    saldo = 135.87 * (1 - 1.06 ** -5) / 0.06 * 1.06 ** (1 - 55 / (365 / 12))
+    base = dict(nome="X", credor="B", subcategoria="Empréstimo pessoal", saldo_devedor=f"{saldo:.2f}", data_saldo="2026-06-16", parcela_valor="135.87",
+                parcelas_total="10", parcelas_pagas="5", taxa_mensal="6", dia_vencimento="10")
+    assert preparar("dividas", [base | {"fim": "2026-12"}]).avisos == []
+    assert "e o informado é 6%" in preparar("dividas", [base | {"fim": "2026-11"}]).avisos[0]  # com o fim errado, os números não fecham
+
+
 def test_divida_avisa_valor_contratado_que_nao_fecha_com_os_juros():
     base = dict(nome="X", credor="B", subcategoria="Empréstimo pessoal", saldo_devedor="8000", parcela_valor="465.96", parcelas_total="20", parcelas_pagas="0", taxa_mensal="1.5")
     avisos = lambda contratado: preparar("dividas", [base | {"valor_contratado": contratado}]).avisos  # noqa: E731

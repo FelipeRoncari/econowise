@@ -8,7 +8,7 @@ import { FiltroPeriodo } from '@/componentes/FiltroPeriodo'
 import { TipConteudo, type Ponto, type Serie } from '@/componentes/Grafico'
 import { BarraUso, BarrasDivergentes, ListaProximos, RankingBarras, TabelaLancamentos, type Coluna } from '@/componentes/Listas'
 import { NovoLancamento } from '@/componentes/NovoLancamento'
-import { ParaClassificar } from '@/componentes/Revisar'
+import { AvisoPendentes, ParaClassificar } from '@/componentes/Revisar'
 import { RodapeOrcado } from '@/componentes/RodapeOrcado'
 import { Rosca } from '@/componentes/Rosca'
 import { NomeItem, TabelaItens, type ColunaItem } from '@/componentes/TabelaItens'
@@ -34,6 +34,7 @@ const ROSA = '#fde8ec'
 const TONS_DRILL = ['#9f1239', '#be123c', '#e11d48', '#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#94a3b8', '#cbd5e1']
 const TONS_FORMA = ['#9f1239', '#e11d48', '#fb7185', '#fecdd3', '#94a3b8', '#cbd5e1', '#e2e8f0']
 const DEMAIS = t('Demais categorias')
+const saiu = (l: Lancamento) => l.valor < 0
 
 /** Forma de pagamento da conta; na parcela de dívida, o credor. */
 const comoPaga = (r: Recorrente) => (r.forma ? nomeForma(r.forma) : r.instituicao)
@@ -92,6 +93,7 @@ export default function Despesas() {
     .sort((a, b) => (a.data < b.data ? -1 : 1))
   const aPagar = proximos.reduce((s, p) => s + p.valor, 0)
   const aPagarCat = [...proximos.reduce((m, p) => m.set(p.categoria, (m.get(p.categoria) ?? 0) + p.valor), new Map<string, number>())].sort((a, b) => b[1] - a[1])
+  if (aPagarCat.length > 4) aPagarCat.push([DEMAIS, aPagarCat.splice(3).reduce((s, [, v]) => s + v, 0)])
   const pct = (v: number, base = total) => `(${formatarPct(base ? v / base : 0)})`
   const icone = (I: typeof ArrowUp) => <I size={18} color={COR.despesa} />
   const razao = (m: string) => {
@@ -277,7 +279,7 @@ export default function Despesas() {
     ],
     [],
   )
-  const segmentos = SEGMENTOS.map(([s]) => ({ nome: nome(s), valor: soma(des.filter((l) => l.segmento === s)) }))
+  const segmentos = [...SEGMENTOS.map(([s]) => ({ nome: nome(s), valor: soma(des.filter((l) => l.segmento === s)) })), { nome: t('Sem classificação'), valor: soma(des.filter((l) => !l.segmento)) }]
   const sub = intervalo(periodo.inicio, periodo.fim)
 
   return (
@@ -291,6 +293,7 @@ export default function Despesas() {
           {t('Compras no cartão importadas até {data}. As compras depois disso entram com a próxima fatura; até lá, {mes} e a projeção ficam abaixo do real.', { data: dataLonga(cartaoAte), mes: mesCurto(mesAberto) })}
         </Aviso>
       )}
+      <AvisoPendentes quais={saiu} />
 
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))' }}>
         <CardKpi
@@ -302,8 +305,8 @@ export default function Despesas() {
           legenda={t('{mes} no ritmo atual', { mes: mesCurto(mesAberto) })}
           linhas={[
             { rotulo: t('Gasto até {data}', { data: diaEMes(dados.ultimaData) }), valor: R(proj.gasto) },
-            { rotulo: t('Variáveis por Dia'), detalhe: tn(proj.restantes, '{valor}/dia × {n} dia', '{valor}/dia × {n} dias', { valor: R(proj.porDia) }), valor: R(proj.porDia * proj.restantes) },
-            { rotulo: t('Fixas a Lançar'), detalhe: t('Recorrentes ainda não lançadas'), valor: R(proj.aLancar) },
+            { rotulo: t('Variáveis por Dia'), detalhe: tn(proj.restantes, '{valor}/dia × {n} dia, sem parcelas', '{valor}/dia × {n} dias, sem parcelas', { valor: R(proj.porDia) }), valor: R(proj.porDia * proj.restantes) },
+            { rotulo: t('Fixas a Lançar'), detalhe: t('Recorrentes e parcelas ainda não lançadas'), valor: R(proj.aLancar) },
           ]}
           rodape={
             orcadoNoMes ? (
@@ -338,7 +341,7 @@ export default function Despesas() {
           valor={R(aPagar)}
           corValor={COR.despesa}
           legenda={t('Contas fixas e parcelas de dívidas nos próximos 30 dias (até {data})', { data: dataCurta(fim30) })}
-          linhas={aPagarCat.slice(0, 3).map(([c, v]) => ({ rotulo: c, valor: R(v) }))}
+          linhas={aPagarCat.map(([c, v]) => ({ rotulo: c, valor: R(v) }))}
           rodape={<span className="text-[12px] text-[#4b5563]">{proximos[0] ? t('Próximo: {data} · {nome}', { data: dataCurta(proximos[0].data), nome: proximos[0].nome }) : t('Sem contas recorrentes previstas.')}</span>}
         />
         <CardKpi
@@ -558,7 +561,7 @@ export default function Despesas() {
           <Rosca fatias={ranking.map(([nome, valor]) => ({ nome, valor }))} paleta={PALETA_DESPESAS} />
         </CardPainel>
         <CardPainel titulo={t('Despesas por Segmento')} subtitulo={sub} className="flex-[1_1_330px]">
-          <Rosca fatias={segmentos} paleta={SEGMENTOS.map(([, c]) => c)} ordenar={false} />
+          <Rosca fatias={segmentos} paleta={[...SEGMENTOS.map(([, c]) => c), '#cbd5e1']} ordenar={false} />
         </CardPainel>
         <CardPainel titulo={t('Ranking das Subcategorias')} subtitulo={sub} className="flex-[1_1_330px]">
           <RankingBarras

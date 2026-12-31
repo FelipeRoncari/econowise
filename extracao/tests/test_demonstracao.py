@@ -1,8 +1,11 @@
 """A demonstração usa o programa inteiro: se ela sai sem erro e os cadastros conferem, as partes se entendem em cada idioma e moeda."""
 
+import csv
 import subprocess
 import sys
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -36,8 +39,17 @@ def test_tem_um_pouco_de_tudo(demos):
     br = demos["br"][0]
     assert (br / "lancamentos" / "2026-12_manual_ajuste.csv").exists()
     assert list(demos["gb"][0].rglob("2026-12_manual_adjustment.csv"))
-    linhas = [l for p in (br / "lancamentos").glob("*.csv") for l in p.read_text(encoding="utf-8").splitlines()[1:]]
-    assert len(linhas) > 900 and sum(l.endswith("para_classificar") for l in linhas) == 4
+    linhas = [l for p in (br / "lancamentos").glob("*.csv") for l in csv.DictReader(p.open(encoding="utf-8"))]
+    duvidas = [l for l in linhas if l["status"] == "para_classificar"]
+    assert len(linhas) > 900 and len(duvidas) == 4
+    assert all(l["tipo"] == l["categoria"] == l["segmento"] == "" for l in duvidas)  # como sai do importador
+
+
+def test_cada_fatura_e_paga_pelo_total_dela(demos):
+    ler = lambda tipo: [list(csv.DictReader(p.open(encoding="utf-8"))) for p in sorted((demos["br"][0] / "lancamentos").glob(f"*_{tipo}.csv"))]  # noqa: E731
+    faturas = Counter(-sum(Decimal(l["valor"]) for l in f if l["subcategoria"] != "Pagamento da fatura") for f in ler("fatura"))
+    pagas = Counter(-Decimal(l["valor"]) for e in ler("extrato") for l in e if l["subcategoria"] == "Pagamento da fatura")
+    assert not pagas - faturas and sum((faturas - pagas).values()) == 2  # em 16/12 faltam vencer a de dezembro de um cartão e a de janeiro do outro
 
 
 def test_nunca_escreve_por_cima(demos):

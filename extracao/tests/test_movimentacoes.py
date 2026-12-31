@@ -40,3 +40,15 @@ def test_juros_do_parcelamento(tmp_path: Path, monkeypatch):
     ajuste = ler_csv(lan / "2026-04_cartaonubank_ajuste.csv")
     assert sum(Decimal(l["valor"]) for l in ajuste) == 0  # não mexe no saldo
     assert sum(Decimal(l["valor"]) for l in ajuste if l["tipo"] == "despesa") == Decimal("-600.00")
+
+
+def test_parcelas_iguais_na_mesma_fatura_tem_ids_diferentes(tmp_path: Path, monkeypatch):
+    # quem antecipa paga duas parcelas do mesmo plano no mesmo dia
+    subs, origem = classificar.carregar_subcategorias(), "Faturas/2026/Nubank/Cartão de Crédito/2026-04_nubank_fatura.csv"
+    linhas = [_l("Parcelamento de Fatura (10/Março)", v, date(2026, 4, 5), "nubank-cartao", origem) for v in ("1800.00", "-1000.00", "-1000.00")]
+    for l in linhas:
+        classificar.preencher(l, "movimentacao", "Cartões", "Parcelamento da fatura", subs)
+    gravar_csv(tmp_path / "2026-04_nubank_fatura.csv", linhas)
+    monkeypatch.setattr(juros_cartao, "LANCAMENTOS", tmp_path)
+    assert juros_cartao.gerar() == (4, Decimal("200.00"))
+    assert len({l["id"] for l in ler_csv(tmp_path / "2026-04_cartaonubank_ajuste.csv")}) == 4

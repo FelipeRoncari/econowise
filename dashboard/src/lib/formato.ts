@@ -19,7 +19,7 @@ const MENOS = '−' // sinal de menos tipográfico
 /** "R$ 1.234,56" (com centavos, na moeda da pessoa), com o sinal de menos tipográfico. */
 export const formatarValor = (v: number) => dinheiro.format(v).replace('-', MENOS)
 /** "R$ 1.235" (sem centavos), com o sinal de menos tipográfico. */
-export const formatarValorInteiro = (v: number) => dinheiroInteiro.format(Math.round(v) || 0).replace('-', MENOS)
+export const formatarValorInteiro = (v: number) => dinheiroInteiro.format(arredondar(v, 0) || 0).replace('-', MENOS)
 export const formatarInteiro = (v: number) => numInteiro.format(v)
 
 /** Arredonda para cima a partir de 5 (meio para longe de zero), com `casas` casas. */

@@ -8,9 +8,11 @@ import { FiltroPeriodo } from '@/componentes/FiltroPeriodo'
 import { TipConteudo, type Serie } from '@/componentes/Grafico'
 import { ListaProximos, RankingBarras, TabelaLancamentos, type Coluna } from '@/componentes/Listas'
 import { NovoLancamento } from '@/componentes/NovoLancamento'
+import { AvisoPendentes } from '@/componentes/Revisar'
 import { RodapeOrcado } from '@/componentes/RodapeOrcado'
 import { Rosca } from '@/componentes/Rosca'
 import { FixasVariaveis } from './VisaoGeral'
+import { naFatura } from '@/calc/cartoes'
 import { ehFixa, ehReceita, mesAnterior, noPeriodo, soma, somaPorPeriodo } from '@/calc/financas'
 import { estatisticasMensais, fonteReceita, mesesFechados, origemReceita, recorrentes } from '@/calc/fluxos'
 import { orcamentos } from '@/calc/orcamento'
@@ -24,6 +26,8 @@ import { t, tn } from '@/lib/idioma'
 
 const R = formatarValorInteiro
 const VERDE_FUNDO = '#e3faf2'
+/** Crédito em fatura é estorno ou desconto, não receita. */
+const entrouNaConta = (l: Lancamento) => l.valor > 0 && !naFatura(l)
 
 function useReceitas() {
   const { dados, periodo } = useDados()
@@ -232,6 +236,7 @@ export default function Receitas() {
         <NovoLancamento tipo="receita" />
         <FiltroPeriodo />
       </Cabecalho>
+      <AvisoPendentes quais={entrouNaConta} />
       <Cards {...r} />
 
       <Secao titulo={t('Evolução das Receitas')} />
