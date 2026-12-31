@@ -1,42 +1,60 @@
 import { useCallback, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowUp, CalendarClock, Check, Gauge, Percent, Repeat, Sigma } from 'lucide-react'
-import { addDays, format, getDaysInMonth, parseISO } from 'date-fns'
+import { ArrowUp, CalendarClock, Gauge, Percent, Repeat, Sigma } from 'lucide-react'
 import { useDados } from '@/dados/contexto'
 import type { Lancamento } from '@/dados/carregar'
-import { Cabecalho, CardKpi, CardPainel, Secao, Variacao } from '@/componentes/base'
+import { Aviso, BarraRodape, Cabecalho, CardKpi, CardPainel, LinhaValor, Secao, Variacao } from '@/componentes/base'
 import { CardGrafico, CardTabela } from '@/componentes/Blocos'
 import { FiltroPeriodo } from '@/componentes/FiltroPeriodo'
-import { TipConteudo, type Serie } from '@/componentes/Grafico'
-import { BarraUso, BarrasDivergentes, Chip, ListaProximos, RankingBarras, TabelaLancamentos, type Coluna } from '@/componentes/Listas'
+import { TipConteudo, type Ponto, type Serie } from '@/componentes/Grafico'
+import { BarraUso, BarrasDivergentes, ListaProximos, RankingBarras, TabelaLancamentos, type Coluna } from '@/componentes/Listas'
+import { NovoLancamento } from '@/componentes/NovoLancamento'
+import { AvisoPendentes, ParaClassificar } from '@/componentes/Revisar'
+import { RodapeOrcado } from '@/componentes/RodapeOrcado'
 import { Rosca } from '@/componentes/Rosca'
-import { ehDespesa, ehFixa, ehReceita, ehReserva, mesAnterior, noPeriodo, soma, somaPorPeriodo, valorAbs } from '@/calc/financas'
-import { chaveDespesa, estatisticasMensais, mesesFechados, nomeForma, recorrentes, ultimaCompraCartao, type Recorrente } from '@/calc/fluxos'
+import { NomeItem, TabelaItens, type ColunaItem } from '@/componentes/TabelaItens'
+import { ehDespesa, ehFixa, ehReceita, mesAnterior, noPeriodo, soma, somaPorPeriodo, valorAbs } from '@/calc/financas'
+import { contasAPagar } from '@/calc/compromissos'
+import { estatisticasMensais, mesesFechados, nomeForma, ultimaCompraCartao, type Recorrente } from '@/calc/fluxos'
+import { orcamentos } from '@/calc/orcamento'
 import { pontos } from '@/calc/pontos'
+import { projecaoDoMes } from '@/calc/projecao'
 import { linhasAgrupadas, linhasPorCategoria, rankingCategorias, rankingPor, totalizador } from '@/calc/series'
 import { COR, PALETA_DESPESAS, SEGMENTOS, coresPorRanking } from '@/lib/cores'
-import { SIMBOLO, dataCurta, dataLonga, diaEMes, formatarDecimal, formatarInteiro, formatarPct, formatarValor, formatarValorInteiro, mesCurto } from '@/lib/formato'
-import { chavePeriodo, intervalo, type Agrupamento } from '@/lib/periodos'
+import { fimDoMes, mesDe, somarDias } from '@/lib/datas'
+import { SIMBOLO, comPct, dataCurta, dataLonga, diaEMes, formatarInteiro, formatarPct, formatarValor, formatarValorInteiro, mesCurto } from '@/lib/formato'
 import { nome, t, tn } from '@/lib/idioma'
+import { emMeses } from '@/lib/nomes'
+import { chavePeriodo, intervalo, type Agrupamento } from '@/lib/periodos'
+import { useReserva } from '@/lib/reserva'
+import { RendaComprometida } from './DespesasFuturo'
+import { RitmoPorCategoria } from './DespesasRitmo'
 
 const R = formatarValorInteiro
 const ROSA = '#fde8ec'
 const TONS_DRILL = ['#9f1239', '#be123c', '#e11d48', '#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#94a3b8', '#cbd5e1']
 const TONS_FORMA = ['#9f1239', '#e11d48', '#fb7185', '#fecdd3', '#94a3b8', '#cbd5e1', '#e2e8f0']
 const DEMAIS = t('Demais categorias')
+const saiu = (l: Lancamento) => l.valor < 0
 
-/** Mês corrente dos dados: gasto até hoje, ritmo e projeção para o fim do mês. */
-function projecaoDoMes(todas: Lancamento[], ref: string, pendentes: Recorrente[]) {
-  const mes = ref.slice(0, 7)
-  const doMes = todas.filter((l) => l.data.startsWith(mes) && l.data <= ref)
-  const gasto = soma(doMes)
-  const variaveis = soma(doMes.filter((l) => !ehFixa(l)))
-  const diasMes = getDaysInMonth(parseISO(ref))
-  const decorridos = Number(ref.slice(8, 10))
-  const restantes = diasMes - decorridos
-  const porDia = decorridos ? variaveis / decorridos : 0
-  const fimMes = `${mes}-${String(diasMes).padStart(2, '0')}`
-  const fixasALancar = pendentes.flatMap((r) => r.proximas).filter((p) => p.data <= fimMes).reduce((s, p) => s + p.valor, 0)
-  return { mes, gasto, porDia, restantes, fixasALancar, projecao: gasto + porDia * restantes + fixasALancar, ritmo: decorridos / diasMes }
+/** Forma de pagamento da conta; na parcela de dívida, o credor. */
+const comoPaga = (r: Recorrente) => (r.forma ? nomeForma(r.forma) : r.instituicao)
+
+/** Contas que saem todo mês, com o custo de um ano. */
+function Recorrentes({ contas, cores }: { contas: Recorrente[]; cores: Map<string, string> }) {
+  const porAno = (r: Recorrente) => r.porAno ?? r.valorMensal * 12
+  const somar = (f: (r: Recorrente) => number) => R(contas.reduce((s, r) => s + f(r), 0))
+  const colunas: ColunaItem<Recorrente>[] = [
+    { titulo: t('Cobrança'), celula: (r) => <NomeItem nome={r.nome} detalhe={`${r.categoria} · ${r.subcategoria}`} cor={cores.get(r.categoria) ?? '#cbd5e1'} largura={195} />, ordem: (r) => r.nome, total: tn(contas.length, '{n} Recorrente', '{n} Recorrentes') },
+    { titulo: t('Pagamento'), celula: comoPaga, esquerda: true, ordem: comoPaga, total: '' },
+    { titulo: t('Vencimento'), celula: (r) => (r.dia ? t('Dia {n}', { n: r.dia }) : '—'), ordem: (r) => r.dia ?? 0, total: '' },
+    { titulo: t('Por Mês ({simbolo})', { simbolo: SIMBOLO }), celula: (r) => R(r.valorMensal), ordem: (r) => r.valorMensal, total: somar((r) => r.valorMensal) },
+    { titulo: t('Por Ano ({simbolo})', { simbolo: SIMBOLO }), celula: (r) => R(porAno(r)), ordem: porAno, total: somar(porAno) },
+  ]
+  return (
+    <CardPainel titulo={t('Recorrentes e Assinaturas')} subtitulo={t('Contas fixas que se repetiram em pelo menos 2 dos últimos 3 meses fechados e parcelas das dívidas. O ano da dívida soma só as parcelas que faltam.')} className="flex-[2_1_640px]">
+      <TabelaItens itens={contas} colunas={colunas} chave={(r) => r.chave} altura={420} vazio={t('Sem contas recorrentes previstas.')} />
+    </CardPainel>
+  )
 }
 
 export default function Despesas() {
@@ -44,8 +62,12 @@ export default function Despesas() {
   const todas = useMemo(() => dados.lancamentos.filter(ehDespesa), [dados])
   const des = useMemo(() => todas.filter((l) => noPeriodo(l.data, periodo)), [todas, periodo])
   const rec = useMemo(() => dados.lancamentos.filter((l) => ehReceita(l) && noPeriodo(l.data, periodo)), [dados, periodo])
-  const rec2 = useMemo(() => recorrentes(todas, 'despesa', dados.ultimaData, chaveDespesa, (l) => l.instituicao, 1.5), [todas, dados.ultimaData])
-  const proj = useMemo(() => projecaoDoMes(todas, dados.ultimaData, rec2), [todas, dados.ultimaData, rec2])
+  const contas = useMemo(() => contasAPagar(dados), [dados])
+  const mesAberto = mesDe(dados.ultimaData)
+  const proj = useMemo(() => projecaoDoMes(todas, dados.ultimaData, contas), [todas, dados.ultimaData, contas])
+  const orcadoNoMes = orcamentos(dados).doMes(mesAberto)?.gastos ?? 0
+  const hoje = periodo.fim < dados.ultimaData ? periodo.fim : dados.ultimaData
+  const { r: reserva } = useReserva(dados, hoje)
   const cartaoAte = ultimaCompraCartao(dados.lancamentos)
   const cartaoAtrasado = cartaoAte && cartaoAte < dados.ultimaData
 
@@ -65,12 +87,13 @@ export default function Despesas() {
   const fixas = soma(des.filter(ehFixa))
   const meses = mesesFechados(periodo, dados.ultimaData)
   const est = estatisticasMensais(des, meses)
-  const fim30 = format(addDays(parseISO(dados.ultimaData), 30), 'yyyy-MM-dd')
-  const proximos = rec2
-    .flatMap((r) => r.proximas.map((p) => ({ ...p, nome: r.nome, detalhe: `${r.categoria} · ${r.subcategoria} · ${nomeForma(r.forma)}`, categoria: r.categoria })))
+  const fim30 = somarDias(dados.ultimaData, 30)
+  const proximos = contas
+    .flatMap((r) => r.proximas.map((p) => ({ ...p, nome: r.nome, detalhe: `${r.categoria} · ${r.subcategoria} · ${comoPaga(r)}`, categoria: r.categoria })))
     .sort((a, b) => (a.data < b.data ? -1 : 1))
   const aPagar = proximos.reduce((s, p) => s + p.valor, 0)
   const aPagarCat = [...proximos.reduce((m, p) => m.set(p.categoria, (m.get(p.categoria) ?? 0) + p.valor), new Map<string, number>())].sort((a, b) => b[1] - a[1])
+  if (aPagarCat.length > 4) aPagarCat.push([DEMAIS, aPagarCat.splice(3).reduce((s, [, v]) => s + v, 0)])
   const pct = (v: number, base = total) => `(${formatarPct(base ? v / base : 0)})`
   const icone = (I: typeof ArrowUp) => <I size={18} color={COR.despesa} />
   const razao = (m: string) => {
@@ -84,10 +107,16 @@ export default function Despesas() {
       const v = somaPorPeriodo(des, agr)
       const q = somaPorPeriodo(des, agr, () => 1)
       const chAt = chavePeriodo(dados.ultimaData, agr)
-      const comProj = agr !== 'semana' && agr !== 'dia' && periodo.fim === dados.ultimaData
-      return pontos(periodo, agr, (ch) => ({ valor: v.get(ch) ?? 0, qtd: q.get(ch) ?? 0, projecao: comProj && ch === chAt ? Math.max(0, proj.projecao - proj.gasto) : 0 }))
+      const cheio = agr !== 'semana' && agr !== 'dia'
+      const comProj = cheio && periodo.fim >= dados.ultimaData
+      return pontos(periodo, agr, (ch, ini, fim) => ({
+        valor: v.get(ch) ?? 0,
+        qtd: q.get(ch) ?? 0,
+        projecao: comProj && ch === chAt ? Math.max(0, proj.projecao - proj.gasto) : 0,
+        orcado: cheio ? orcamentos(dados).cadastradoInteiro('despesa', ini, fim) : 0,
+      }))
     },
-    [des, periodo, dados.ultimaData, proj],
+    [des, periodo, dados, proj],
   )
   const montarFixas = useCallback(
     (agr: Agrupamento) => {
@@ -113,7 +142,6 @@ export default function Despesas() {
     [custoVida, periodo, catsCusto],
   )
   const estCusto = estatisticasMensais(custoVida, meses)
-  const reserva = dados.ativos.filter(ehReserva).reduce((s, a) => s + (dados.carteira.filter((x) => x.ativo === a.id && x.data <= periodo.fim).at(-1)?.saldo ?? 0), 0)
 
   // para onde vai: drill-down categoria -> subcategoria
   const [drill, setDrill] = useState<string | null>(null)
@@ -172,7 +200,7 @@ export default function Despesas() {
   ) : (
     <span className="text-[12px] text-[#64748b]">{t('Clique numa categoria para ver as subcategorias.')}</span>
   )
-  const tipCat = (fmt: (v: number) => string) => (p: Record<string, number | string>) => (
+  const tipCat = (fmt: (v: number) => string) => (p: Ponto) => (
     <TipConteudo
       titulo={`${p.rotulo}${drill ? ` · ${drill}` : ''}`}
       linhas={[
@@ -214,24 +242,6 @@ export default function Despesas() {
     [des, coresForma],
   )
 
-  // ritmo do mês: mês corrente × média dos 3 meses fechados anteriores
-  const ritmo = useMemo(() => {
-    const m1 = mesAnterior(proj.mes)
-    const ultimos3 = [m1, mesAnterior(m1), mesAnterior(mesAnterior(m1))]
-    const porCat = new Map<string, { atual: number; media: number; fixa: number }>()
-    for (const l of todas) {
-      const m = l.data.slice(0, 7)
-      const x = porCat.get(l.categoria) ?? { atual: 0, media: 0, fixa: 0 }
-      if (m === proj.mes && l.data <= dados.ultimaData) {
-        x.atual += valorAbs(l)
-        if (ehFixa(l)) x.fixa += valorAbs(l)
-      }
-      if (ultimos3.includes(m)) x.media += valorAbs(l) / 3
-      porCat.set(l.categoria, x)
-    }
-    return [...porCat.entries()].filter(([, x]) => x.media > 1 || x.atual > 1).sort((a, b) => b[1].media - a[1].media)
-  }, [todas, proj.mes, dados.ultimaData])
-
   // fora do normal: último mês fechado × média dos 6 anteriores
   const foraNormal = useMemo(() => {
     const ref = mesAnterior(dados.ultimaData.slice(0, 7))
@@ -269,21 +279,21 @@ export default function Despesas() {
     ],
     [],
   )
-  const pendentes = dados.lancamentos.filter((l) => l.status === 'para_classificar')
-  const segmentos = SEGMENTOS.map(([s]) => ({ nome: nome(s), valor: soma(des.filter((l) => l.segmento === s)) }))
+  const segmentos = [...SEGMENTOS.map(([s]) => ({ nome: nome(s), valor: soma(des.filter((l) => l.segmento === s)) })), { nome: t('Sem classificação'), valor: soma(des.filter((l) => !l.segmento)) }]
   const sub = intervalo(periodo.inicio, periodo.fim)
 
   return (
     <>
       <Cabecalho titulo={t('Despesas')} subtitulo={t('Quanto saiu, para onde foi, como foi pago e o que ainda vai sair.')}>
+        <NovoLancamento tipo="despesa" />
         <FiltroPeriodo />
       </Cabecalho>
       {cartaoAtrasado && (
-        <div className="flex items-center gap-2 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-[13px] text-[#1f2937]">
-          <AlertTriangle size={16} color="#b45309" aria-hidden />
-          {t('Compras no cartão importadas até {data}. As compras depois disso entram com a próxima fatura; até lá, {mes} e a projeção ficam abaixo do real.', { data: dataLonga(cartaoAte), mes: mesCurto(proj.mes) })}
-        </div>
+        <Aviso>
+          {t('Compras no cartão importadas até {data}. As compras depois disso entram com a próxima fatura; até lá, {mes} e a projeção ficam abaixo do real.', { data: dataLonga(cartaoAte), mes: mesCurto(mesAberto) })}
+        </Aviso>
       )}
+      <AvisoPendentes quais={saiu} />
 
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))' }}>
         <CardKpi
@@ -292,13 +302,24 @@ export default function Despesas() {
           fundoIcone={ROSA}
           valor={R(proj.projecao)}
           corValor={COR.despesa}
-          legenda={t('{mes} no ritmo atual', { mes: mesCurto(proj.mes) })}
+          legenda={t('{mes} no ritmo atual', { mes: mesCurto(mesAberto) })}
           linhas={[
             { rotulo: t('Gasto até {data}', { data: diaEMes(dados.ultimaData) }), valor: R(proj.gasto) },
-            { rotulo: t('Variáveis por Dia'), detalhe: tn(proj.restantes, '{valor}/dia × {n} dia', '{valor}/dia × {n} dias', { valor: R(proj.porDia) }), valor: R(proj.porDia * proj.restantes) },
-            { rotulo: t('Fixas a Lançar'), detalhe: t('Recorrentes ainda não lançadas'), valor: R(proj.fixasALancar) },
+            { rotulo: t('Variáveis por Dia'), detalhe: tn(proj.restantes, '{valor}/dia × {n} dia, sem parcelas', '{valor}/dia × {n} dias, sem parcelas', { valor: R(proj.porDia) }), valor: R(proj.porDia * proj.restantes) },
+            { rotulo: t('Fixas a Lançar'), detalhe: t('Recorrentes e parcelas ainda não lançadas'), valor: R(proj.aLancar) },
           ]}
-          rodape={<span className="text-[12px] text-[#64748b]">{t('Orçamento: sem orçamento cadastrado.')}</span>}
+          rodape={
+            orcadoNoMes ? (
+              <BarraRodape
+                fracao={proj.projecao / orcadoNoMes}
+                cor={COR.despesa}
+                fundo={ROSA}
+                texto={`${t('Orçamento: {valor}', { valor: R(orcadoNoMes) })} ${comPct(proj.projecao, orcadoNoMes)} · ${proj.projecao > orcadoNoMes ? t('Acima: {valor}', { valor: R(proj.projecao - orcadoNoMes) }) : t('Abaixo: {valor}', { valor: R(orcadoNoMes - proj.projecao) })}`}
+              />
+            ) : (
+              <span className="text-[12px] text-[#64748b]">{t('Orçamento: sem orçamento cadastrado.')}</span>
+            )
+          }
         />
         <CardKpi
           titulo={t('Despesas')}
@@ -311,6 +332,7 @@ export default function Despesas() {
             { rotulo: t('Mês Atual'), detalhe: mesCurto(mesAt), valor: R(noMes(todas, mesAt)) },
             { rotulo: t('Mês Anterior'), detalhe: mesCurto(mesAnt), valor: <Variacao atual={noMes(todas, mesAt)} anterior={noMes(todas, mesAnt)} boa="desce" /> },
           ]}
+          rodape={<RodapeOrcado tipo="despesa" ls={des} />}
         />
         <CardKpi
           titulo={t('A Pagar')}
@@ -318,8 +340,8 @@ export default function Despesas() {
           fundoIcone={ROSA}
           valor={R(aPagar)}
           corValor={COR.despesa}
-          legenda={t('Contas recorrentes nos próximos 30 dias (até {data})', { data: dataCurta(fim30) })}
-          linhas={aPagarCat.slice(0, 3).map(([c, v]) => ({ rotulo: c, valor: R(v) }))}
+          legenda={t('Contas fixas e parcelas de dívidas nos próximos 30 dias (até {data})', { data: dataCurta(fim30) })}
+          linhas={aPagarCat.map(([c, v]) => ({ rotulo: c, valor: R(v) }))}
           rodape={<span className="text-[12px] text-[#4b5563]">{proximos[0] ? t('Próximo: {data} · {nome}', { data: dataCurta(proximos[0].data), nome: proximos[0].nome }) : t('Sem contas recorrentes previstas.')}</span>}
         />
         <CardKpi
@@ -348,7 +370,7 @@ export default function Despesas() {
           legenda={t('Participação nas despesas {pct}', { pct: pct(fixas) })}
           linhas={[
             { rotulo: t('Variáveis'), detalhe: t('Variáveis e sazonais'), valor: `${R(total - fixas)} ${pct(total - fixas)}` },
-            { rotulo: t('Fixas no Mês Atual'), detalhe: mesCurto(mesAt), valor: R(soma(todas.filter((l) => l.data.startsWith(mesAt) && ehFixa(l)))) },
+            { rotulo: t('Mês Atual'), detalhe: mesCurto(mesAt), valor: R(soma(todas.filter((l) => l.data.startsWith(mesAt) && ehFixa(l)))) },
           ]}
         />
         <CardKpi
@@ -380,7 +402,7 @@ export default function Despesas() {
           legenda={[
             { nome: t('Valor pago'), cor: COR.despesa },
             { nome: t('Quantidade de despesas'), cor: '#9f1239' },
-            { nome: t('Projeção até {data}', { data: diaEMes(format(new Date(Number(proj.mes.slice(0, 4)), Number(proj.mes.slice(5, 7)), 0), 'yyyy-MM-dd')) }), cor: COR.projecao },
+            { nome: t('Projeção até {data}', { data: diaEMes(fimDoMes(mesAberto)) }), cor: COR.projecao },
           ]}
           montar={montarPagamentos}
           corTotalPilha={COR.despesa}
@@ -389,16 +411,28 @@ export default function Despesas() {
             { chave: 'projecao', nome: t('Projeção'), cor: COR.projecao, tipo: 'barra', pilha: 'p' },
             { chave: 'qtd', nome: t('Quantidade'), cor: '#9f1239', tipo: 'linha', eixo: 'dir' },
           ]}
-          tooltip={(p) => (
-            <TipConteudo
-              titulo={p.rotulo}
-              linhas={[
-                { nome: t('Valor Pago'), cor: COR.despesa, valor: R(Number(p.valor)) },
-                { nome: t('Quantidade'), cor: '#9f1239', valor: formatarInteiro(Number(p.qtd)) },
-                ...(Number(p.projecao) > 0 ? [{ nome: t('Projeção até o Fim do Mês'), cor: COR.projecao, valor: R(Number(p.valor) + Number(p.projecao)) }] : []),
-              ]}
-            />
-          )}
+          tooltip={(p) => {
+            const [valor, projetado, orcado] = [Number(p.valor), Number(p.valor) + Number(p.projecao), Number(p.orcado)]
+            const comProjecao = Number(p.projecao) > 0
+            return (
+              <TipConteudo
+                titulo={p.rotulo}
+                linhas={[
+                  { nome: t('Valor Pago'), cor: COR.despesa, valor: R(valor) },
+                  { nome: t('Quantidade'), cor: '#9f1239', valor: formatarInteiro(Number(p.qtd)) },
+                  ...(orcado
+                    ? [
+                        { nome: t('Orçado'), valor: R(orcado) },
+                        { nome: t('Diferença'), valor: R(valor - orcado) },
+                        { nome: t('Orçado (%)'), valor: formatarPct(valor / orcado) },
+                      ]
+                    : []),
+                  ...(comProjecao ? [{ nome: t('Projeção até o Fim do Mês'), cor: COR.projecao, valor: R(projetado) }] : []),
+                  ...(comProjecao && orcado ? [{ nome: t('Projeção sobre o Orçado (%)'), valor: formatarPct(projetado / orcado) }] : []),
+                ]}
+              />
+            )
+          }}
         />
         <CardGrafico
           titulo={t('Despesas Fixas e Variáveis')}
@@ -427,57 +461,7 @@ export default function Despesas() {
 
       <Secao titulo={t('Ritmo do Mês e Alertas')} />
       <div className="flex flex-wrap gap-4">
-        <CardPainel
-          titulo={t('Mês Atual e Média por Categoria')}
-          subtitulo={t('{mes} até {data} contra a média de {de} a {ate} · Ritmo do mês ({pct})', {
-            mes: mesCurto(proj.mes),
-            data: diaEMes(dados.ultimaData),
-            de: mesCurto(mesAnterior(mesAnterior(mesAnterior(proj.mes)))),
-            ate: mesCurto(mesAnterior(proj.mes)),
-            pct: formatarPct(proj.ritmo),
-          })}
-          className="flex-[1_1_520px]"
-        >
-          <ul className="m-0 flex max-h-[430px] list-none flex-col gap-3.5 overflow-y-auto p-0 pr-1">
-            {ritmo.map(([cat, x]) => {
-              const uso = x.media ? x.atual / x.media : 0
-              const fixaMaioria = x.atual > 0 && x.fixa / x.atual > 0.8
-              return (
-                <li key={cat} className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[13.5px] font-medium">
-                    <span className="flex items-center gap-2">
-                      <span className="sq" style={{ background: coresCat.get(cat) ?? '#cbd5e1' }} />
-                      {cat}
-                    </span>
-                    {fixaMaioria ? (
-                      <Chip cor="#4b5563" fundo="#eef1f6">
-                        {t('Conta Fixa')}
-                      </Chip>
-                    ) : uso > proj.ritmo + 0.05 ? (
-                      <Chip cor="#92400e" fundo="#fef3cd">
-                        {t('Acima do Ritmo')}
-                      </Chip>
-                    ) : (
-                      <Chip cor="#047857" fundo="#e3faf2">
-                        {t('No Ritmo')}
-                      </Chip>
-                    )}
-                  </div>
-                  <BarraUso fracao={uso} marca={proj.ritmo} cor={coresCat.get(cat) ?? COR.despesa} />
-                  <span className="text-[12px] text-[#4b5563]">
-                    {t('Gasto: {valor} de {media} na média', { valor: R(x.atual), media: R(x.media) })} <b className="font-semibold text-[#1f2937]">({formatarPct(uso)})</b>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-          <div className="flex items-center justify-between rounded-xl bg-[#1f2937] px-4 py-3 text-white">
-            <span className="text-[13px]">{t('Total de {mes}', { mes: mesCurto(proj.mes) })}</span>
-            <b className="num text-[16px] font-semibold">
-              {t('{valor} de {media} na média', { valor: R(proj.gasto), media: R(ritmo.reduce((s, [, x]) => s + x.media, 0)) })}
-            </b>
-          </div>
-        </CardPainel>
+        <RitmoPorCategoria despesas={todas} pendentes={contas} cores={coresCat} />
         <CardPainel
           titulo={t('Categorias Fora do Normal')}
           subtitulo={t('{mes} contra a média de {de} a {ate} · Alerta a partir de {pct}', { mes: mesCurto(foraNormal.ref), de: mesCurto(foraNormal.de), ate: mesCurto(foraNormal.ate), pct: formatarPct(0.15, 0) })}
@@ -506,7 +490,7 @@ export default function Despesas() {
             />
           )}
         />
-        <CardPainel titulo={t('Custo de Vida Mensal')} subtitulo={t('Subcategorias marcadas como custo essencial')} className="flex-[1_1_330px]">
+        <CardPainel titulo={t('Custo de Vida Mensal')} subtitulo={t('Subcategorias Marcadas como Custo Essencial')} className="flex-[1_1_330px]">
           <div className="flex items-baseline gap-2.5">
             <span className="num text-[30px] font-semibold text-[#f43f5e]">{R(estCusto.media)}</span>
             <span className="text-[13px] text-[#4b5563]">{tn(estCusto.meses, 'média de {n} mês fechado', 'média de {n} meses fechados')}</span>
@@ -533,20 +517,19 @@ export default function Despesas() {
               <b className="num font-semibold text-[#1f2937]">({formatarPct(total ? soma(custoVida) / total : 0)})</b>
             </div>
           </div>
-          <div className="flex flex-col gap-2 rounded-xl bg-[#f4f5fa] p-3.5 text-[13px] text-[#4b5563]">
-            <div className="flex justify-between">
-              <span>{t('Meta da Reserva · 6 × custo de vida')}</span>
-              <b className="num font-semibold text-[#1d4ed8]">{R(estCusto.media * 6)}</b>
-            </div>
-            <div className="flex justify-between">
-              <span>{t('Reserva Atual')}</span>
-              <b className="num font-semibold text-[#1d4ed8]">{R(reserva)}</b>
-            </div>
-            <div className="flex justify-between">
-              <span>{t('Meses de Proteção')}</span>
-              <b className="num font-semibold text-[#1d4ed8]">{estCusto.media ? formatarDecimal(reserva / estCusto.media) : '0'}</b>
-            </div>
-            <BarraUso fracao={estCusto.media ? reserva / (estCusto.media * 6) : 0} cor={COR.balanco} />
+          <div className="mt-auto flex flex-col gap-2 rounded-xl bg-[#f4f5fa] p-3.5">
+            <LinhaValor
+              rotulo={t('Meta da Reserva')}
+              detalhe={`${reserva.meses} × ${R(reserva.custo)} · ${reserva.manual ? t('Custo informado por você') : reserva.automatico.origem === 'orcado' ? t('Orçado nas categorias essenciais') : t('Média dos últimos 3 meses fechados')}`}
+              valor={R(reserva.alvo)}
+              cor={COR.balancoTexto}
+            />
+            <LinhaValor rotulo={t('Reserva Atual')} valor={R(reserva.saldo)} cor={COR.balancoTexto} />
+            <LinhaValor rotulo={t('Meses de Proteção')} valor={emMeses(reserva.protecao)} cor={COR.balancoTexto} />
+            <BarraUso fracao={reserva.alvo ? reserva.saldo / reserva.alvo : 0} cor={COR.balanco} />
+            <span className="num text-[12px] text-[#4b5563]">
+              {t('Reserva sobre a Meta')} {comPct(reserva.saldo, reserva.alvo)}
+            </span>
           </div>
         </CardPainel>
       </div>
@@ -578,7 +561,7 @@ export default function Despesas() {
           <Rosca fatias={ranking.map(([nome, valor]) => ({ nome, valor }))} paleta={PALETA_DESPESAS} />
         </CardPainel>
         <CardPainel titulo={t('Despesas por Segmento')} subtitulo={sub} className="flex-[1_1_330px]">
-          <Rosca fatias={segmentos} paleta={SEGMENTOS.map(([, c]) => c)} ordenar={false} />
+          <Rosca fatias={segmentos} paleta={[...SEGMENTOS.map(([, c]) => c), '#cbd5e1']} ordenar={false} />
         </CardPainel>
         <CardPainel titulo={t('Ranking das Subcategorias')} subtitulo={sub} className="flex-[1_1_330px]">
           <RankingBarras
@@ -615,9 +598,12 @@ export default function Despesas() {
       </div>
       <CardTabela titulo={t('Despesas por Forma de Pagamento e Instituição')} rotuloPrimeira={t('Forma de Pagamento')} montar={montarTabelaForma} rotuloExpandir={t('Formas')} />
 
+      <Secao titulo={t('Renda Comprometida no Futuro')} />
+      <RendaComprometida hoje={hoje} />
+
       <Secao titulo={t('Pagamentos e Lançamentos')} />
       <div className="flex flex-wrap gap-4">
-        <CardPainel titulo={t('Próximos Pagamentos')} subtitulo={`${intervalo(dados.ultimaData, fim30)} · ${t('Recorrentes')}`} className="flex-[1_1_360px]">
+        <CardPainel titulo={t('Próximos Pagamentos')} subtitulo={intervalo(dados.ultimaData, fim30)} className="flex-[1_1_360px]">
           <ListaProximos itens={proximos} rotuloTotal={t('Total a Pagar')} corValor={COR.despesa} vazio={t('Sem contas recorrentes previstas para os próximos 30 dias.')} />
         </CardPainel>
         <CardPainel titulo={t('Lançamentos de Despesa')} subtitulo={`${sub} · ${tn(des.length, '{q} lançamento', '{q} lançamentos', { q: formatarInteiro(des.length) })}`} className="flex-[2_1_640px]">
@@ -627,80 +613,8 @@ export default function Despesas() {
 
       <Secao titulo={t('Recorrentes e Itens a Classificar')} />
       <div className="flex flex-wrap gap-4">
-        <CardPainel titulo={t('Recorrentes e Assinaturas')} subtitulo={t('Despesas fixas que se repetiram em pelo menos 2 dos últimos 3 meses fechados')} className="flex-[2_1_640px]">
-          <div className="tscroll" style={{ maxHeight: 420 }}>
-            <table className="dt">
-              <thead>
-                <tr>
-                  <th className="c0" scope="col">
-                    {t('Cobrança')}
-                  </th>
-                  <th scope="col" style={{ textAlign: 'left' }}>
-                    {t('Categoria · Subcategoria')}
-                  </th>
-                  <th scope="col" style={{ textAlign: 'left' }}>
-                    {t('Forma de Pagamento')}
-                  </th>
-                  <th scope="col">{t('Dia')}</th>
-                  <th scope="col">{t('Por Mês ({simbolo})', { simbolo: SIMBOLO })}</th>
-                  <th scope="col">{t('Por Ano ({simbolo})', { simbolo: SIMBOLO })}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rec2.map((r) => (
-                  <tr key={r.chave}>
-                    <th className="c0" scope="row">
-                      <span className="flex items-center gap-2">
-                        <span className="sq" style={{ background: coresCat.get(r.categoria) ?? '#cbd5e1' }} />
-                        <span className="max-w-[260px] truncate">{r.nome}</span>
-                      </span>
-                    </th>
-                    <td style={{ textAlign: 'left' }}>
-                      {r.categoria} · {r.subcategoria}
-                    </td>
-                    <td style={{ textAlign: 'left' }}>{nomeForma(r.forma)}</td>
-                    <td>{r.dia}</td>
-                    <td>{R(r.valorMensal)}</td>
-                    <td>{R(r.valorMensal * 12)}</td>
-                  </tr>
-                ))}
-                <tr className="bal">
-                  <th className="c0" scope="row">
-                    {tn(rec2.length, '{n} Recorrente', '{n} Recorrentes')}
-                  </th>
-                  <td />
-                  <td />
-                  <td />
-                  <td>{R(rec2.reduce((s, r) => s + r.valorMensal, 0))}</td>
-                  <td>{R(rec2.reduce((s, r) => s + r.valorMensal * 12, 0))}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </CardPainel>
-        <CardPainel titulo={t('Para Classificar')} subtitulo={t('Lançamentos sem categoria e subcategoria')} className="flex-[1_1_330px]">
-          {pendentes.length ? (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[13px]">
-              {pendentes.slice(0, 12).map((l) => (
-                <li key={l.id} className="flex justify-between gap-3 border-b border-[#eef1f6] pb-2">
-                  <span className="truncate">
-                    {dataLonga(l.data)} · {l.descricao}
-                  </span>
-                  <b className="num">{formatarValor(l.valor)}</b>
-                </li>
-              ))}
-              <li className="text-[12px] text-[#64748b]">{t('Classifique conversando com o Claude (skill EconoWise, "itens para confirmar").')}</li>
-            </ul>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center">
-              <Chip cor="#047857" fundo="#e3faf2">
-                <Check size={14} strokeWidth={2.6} />
-                {t('Tudo Confirmado')}
-              </Chip>
-              <span className="text-[13px] text-[#64748b]">{t('Todos os {q} lançamentos estão classificados.', { q: formatarInteiro(dados.lancamentos.length) })}</span>
-            </div>
-          )}
-        </CardPainel>
+        <Recorrentes contas={contas} cores={coresCat} />
+        <ParaClassificar className="flex-[1_1_330px]" />
       </div>
     </>
   )

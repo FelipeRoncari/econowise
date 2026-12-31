@@ -47,13 +47,15 @@ export function TabelaLancamentos({ ls, colunas, altura = 460 }: { ls: Lancament
     })
   }, [ls, colunas, ord])
   const total = ls.reduce((s, l) => s + Math.abs(l.valor), 0)
+  // data à esquerda e valor à direita ficam sempre à vista; o resto rola
+  const classe = (i: number) => (i === 0 ? 'c0' : i === colunas.length - 1 ? 'tot' : undefined)
   return (
     <div className="tscroll" style={{ maxHeight: altura }}>
       <table className="dt">
         <thead>
           <tr>
             {colunas.map((c, i) => (
-              <th key={c.titulo} scope="col" className={i === 0 ? 'c0' : undefined} style={{ textAlign: c.direita ? 'right' : 'left', minWidth: i === 0 ? 110 : undefined }}>
+              <th key={c.titulo} scope="col" className={classe(i)} style={{ textAlign: c.direita ? 'right' : 'left', minWidth: i === 0 ? 110 : undefined }}>
                 <button type="button" className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-bold text-inherit" onClick={() => setOrd({ i, asc: ord.i === i ? !ord.asc : false })}>
                   {c.titulo}
                   {ord.i === i && (ord.asc ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
@@ -66,7 +68,7 @@ export function TabelaLancamentos({ ls, colunas, altura = 460 }: { ls: Lancament
           {linhas.map((l) => (
             <tr key={l.id}>
               {colunas.map((c, i) => (
-                <td key={c.titulo} className={i === 0 ? 'c0' : undefined} style={{ textAlign: c.direita ? 'right' : 'left', minWidth: i === 0 ? 110 : undefined, whiteSpace: 'nowrap' }}>
+                <td key={c.titulo} className={classe(i)} style={{ textAlign: c.direita ? 'right' : 'left', minWidth: i === 0 ? 110 : undefined, whiteSpace: 'nowrap', fontWeight: classe(i) === 'tot' ? 500 : undefined }}>
                   {c.valor(l)}
                 </td>
               ))}
@@ -79,7 +81,7 @@ export function TabelaLancamentos({ ls, colunas, altura = 460 }: { ls: Lancament
               {tn(ls.length, '{n} Lançamento', '{n} Lançamentos')}
             </th>
             {colunas.slice(1).map((c, i) => (
-              <td key={c.titulo} style={{ position: 'sticky', bottom: 0, background: '#1f2937', color: '#fff', fontWeight: 700 }}>
+              <td key={c.titulo} className={classe(i + 1)} style={{ position: 'sticky', bottom: 0, background: '#1f2937', color: '#fff', fontWeight: 700, zIndex: classe(i + 1) ? 3 : undefined }}>
                 {i === colunas.length - 2 ? formatarValor(total) : ''}
               </td>
             ))}

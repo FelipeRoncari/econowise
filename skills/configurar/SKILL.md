@@ -40,14 +40,14 @@ As perguntas estão em `gates.json`. Com `uv` instalado, `gates.py mostrar confi
 
    Linux, ou Mac sem Homebrew: o comando do site oficial. Depois de instalar, peça para fechar e abrir o Claude Code: sem isso ele não acha o `uv`, e a autorização na tela antes de apagar dados não funciona. Confira com `uv --version`.
 4. Uma rodada com `pergunta:idioma_arquivos` (português do Brasil não tem essa: os arquivos já são assim), `pergunta:nome` e `pergunta:pais`.
-5. Outra com `pergunta:moeda`, `pergunta:bancos` e `pergunta:renda`. Depois, `pergunta:cartoes`, com os bancos que ela citou nas opções, e o que ficou em aberto.
+5. Outra com `pergunta:moeda`, `pergunta:bancos` e `pergunta:renda`. Depois, `pergunta:cartoes`, com os bancos que ela citou nas opções, e o que ficou em aberto. Tem cartão: `pergunta:dados_do_cartao`.
    - Conta de empresa não se cadastra: o que ela paga à pessoa é renda. Só entra se a pessoa também for importar os extratos da empresa; aí o pagamento vira transferência entre contas próprias, e a renda é o que a empresa recebe.
 6. Mostre o resumo do que vai cadastrar, em lista, e peça a confirmação.
-7. Com o "sim": `iniciar.py --nome "<nome>" --idioma <tela> --arquivos <idioma dos arquivos> --moeda <código> --pais <código>` cria a pasta (rodar de novo não apaga nada). Idiomas: `pt-BR`, `pt-PT`, `en`, `es`, `fr`. País: o código de 2 letras (`BR`, `PT`, `ES`, `FR`, `GB`, `US`...). O idioma dos arquivos é o da tela ou `pt-BR`; ele e o país não mudam depois. Rode `idioma.py contas.csv cartoes.csv` para ver onde ficaram e que colunas têm, e preencha os dois. `saldo_inicial` fica vazio: o programa calcula ao importar.
-   - `id` no formato `itau-conta` e `itau-cartao`. No Nubank, sempre `nubank-conta` e `nubank-cartao`.
+7. Com o "sim": `iniciar.py --nome "<nome>" --idioma <tela> --arquivos <idioma dos arquivos> --moeda <código> --pais <código>` cria a pasta (rodar de novo não apaga nada). Idiomas: `pt-BR`, `pt-PT`, `en`, `es`, `fr`. País: o código de 2 letras (`BR`, `PT`, `ES`, `FR`, `GB`, `US`...). O idioma dos arquivos é o da tela ou `pt-BR`; ele e o país não mudam depois.
+8. Grave o que ela confirmou, uma vez por banco: `cadastrar.py contas "instituicao=<banco>" --aplicar` e `cadastrar.py cartoes "instituicao=<banco>" "dia_fechamento=3" "dia_vencimento=10" "limite=5000,00" "conta_pagamento=<banco>" --aplicar`. O que ela não sabe fica de fora. `saldo_inicial` também: o programa calcula ao importar.
    - Por enquanto, uma conta e um cartão por banco. Avise se a pessoa citou dois.
    - Outra conta da própria pessoa: transferência entre elas é movimentação, não receita. Anote o nome que aparece no extrato.
-8. Fora do Brasil: `taxonomia.py pais` lista os itens próprios do país. Mostre-os em palavras simples e faça a `pergunta:itens_do_pais`. Cada item novo: proponha categoria, segmento e periodicidade, confirme e grave com `taxonomia.py criar` (`--help` mostra os campos). O que não serve sai com `taxonomia.py tirar "<nome>"`.
+9. Fora do Brasil: `taxonomia.py pais` lista os itens próprios do país. Mostre-os em palavras simples e faça a `pergunta:itens_do_pais`. Cada item novo: proponha categoria, segmento e periodicidade, confirme e grave com `taxonomia.py criar` (`--help` mostra os campos). O que não serve sai com `taxonomia.py tirar "<nome>"`.
 
 ## Entregar
 

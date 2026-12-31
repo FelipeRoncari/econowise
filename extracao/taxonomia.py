@@ -1,10 +1,14 @@
-"""Cadastros iniciais de cada país, e os itens que a pessoa cria ou tira depois.
+"""Cadastros iniciais de cada país, e os itens que a pessoa cria, muda ou tira depois.
 
     uv run python taxonomia.py pais                      itens próprios do país da pessoa, para conferir com ela o que falta e o que sobra
     uv run python taxonomia.py criar despesa --categoria "..." --nome "..." --segmento "..." --periodicidade "..." [--essencial] --descricao "..."
     uv run python taxonomia.py criar receita --categoria "..." --nome "..." --periodicidade "..." --tipo-renda "..." --descricao "..."
     uv run python taxonomia.py criar investimento --categoria "<classe>" --nome "..." --risco "..." [--reserva] --descricao "..."
                                                          [--liquidez "..."] [--tributacao "..."] [--garantia "..."]
+    uv run python taxonomia.py mudar "<nome>" [--novo-nome "..."] [--segmento "..."] [--periodicidade "..."] [--essencial sim|nao] [--descricao "..."]
+                                                         investimento: --novo-nome, --descricao, --tributacao "..." e --garantia "..."
+    uv run python taxonomia.py mudar "<nome>" --juntar-em "<outra>"      o que era de uma passa para a outra, e a primeira sai
+                                                         mostra o que muda; com --aplicar no fim, grava
     uv run python taxonomia.py tirar "<nome>"
 
 - Categorias, classes e grupos são os mesmos em todo país: as contas dependem deles. O que muda são as subcategorias, os tipos de
@@ -12,6 +16,10 @@
 - modelos/cadastros/ é o Brasil. modelos/paises.json diz o que tirar, mudar e pôr: primeiro `neutro`, que vale fora do Brasil, e depois o
   país. País sem lista própria fica só com o `neutro`.
 - Nomes e códigos vão escritos como estão nos arquivos da pessoa. Item em uso não sai: o lançamento ficaria sem categoria.
+- Mudar um nome muda junto as regras, as confirmações, o orçamento, as dívidas e os lançamentos já importados. Item bloqueado, ou que as
+  contas do programa procuram pelo nome (DO_PROGRAMA), não muda de nome nem sai.
+
+Este arquivo é o mesmo no app e no plugin. O app não tem modelos/: lá só servem criar, mudar e tirar.
 """
 
 from __future__ import annotations
@@ -21,11 +29,12 @@ import csv
 import json
 import sys
 from collections import Counter
+from decimal import Decimal
 from functools import lru_cache
 
 from classificar import _ler
 from mascara import mascarar
-from normalizar import ARQ, CADASTROS, LANCAMENTOS, RAIZ, ler_csv, sem_acentos
+from normalizar import ARQ, CADASTROS, COLUNAS, LANCAMENTOS, RAIZ, ler_csv, sem_acentos
 
 MODELOS = RAIZ / "modelos"
 CHAVE = {"categorias": "categoria", "subcategorias": "subcategoria", "classes_investimento": "classe", "tipos_investimento": "tipo",
@@ -35,7 +44,18 @@ PERIODICIDADES = ("Fixa", "Variável", "Sazonal")
 SEGMENTOS = ("Essenciais", "Necessários", "Supérfluos")
 TIPOS_DE_RENDA = ("Ativa", "Passiva", "Benefício", "Extraordinária")
 RISCOS = ("Baixo", "Baixo a médio", "Médio", "Médio a alto", "Alto", "Muito alto")
-DESTINO_PADRAO = {"Outras despesas", "Outras receitas"}  # recebem o que não tem lugar
+# as contas do Python ou do dashboard procuram estes itens pelo nome; test_taxonomia.py confere com o código
+DO_PROGRAMA = {
+    "Outras despesas", "Outras receitas",  # recebem o que não tem lugar
+    "Salário", "Pró-labore", "Consignado", "Juros e rotativo do cartão", "Juros e multas por atraso", "Cheque especial", "Tarifas bancárias",
+    "Delivery", "Restaurantes, bares e cafés", "Supermercado e Açougue", "Feira e Hortifruti", "Plano de saúde", "Seguro de vida e acidentes",
+    # movimentações que não são bloqueadas
+    "Pix de terceiros", "Transferência de terceiros", "Cashback sem compra",
+    # investimentos: FGC, liquidez, risco e imposto
+    "CDB pós-fixado", "CDB prefixado", "CDB IPCA+", "RDB", "LC", "LCI", "LCA", "LF", "LIG", "Poupança", "COE", "CRA", "CRI", "FIDC", "Debênture",
+    "Debênture incentivada", "Empréstimo entre pessoas", "ETF de renda fixa", "FII de papel", "FII de tijolo", "Fundo de ações", "Imóvel para alugar", "Ouro",
+}
+COM_CATEGORIA = ("regras.csv", "confirmacoes.csv", "orcamento.csv", "dividas.csv", "lancamentos_manuais.csv")  # guardam categoria e subcategoria
 
 
 # ---------- cadastros iniciais de um país ----------
@@ -119,8 +139,8 @@ def _arquivo(nome: str):
 
 
 def _gravar(nome: str, linhas: list[dict[str, str]]) -> None:
-    colunas = cadastros_de("BR")[nome.removesuffix(".csv")][0]
-    ARQ.gravar(_arquivo(nome), colunas, linhas)
+    """Com as colunas que o arquivo já tem."""
+    ARQ.gravar(_arquivo(nome), list(_ler(nome)[0]), linhas)
 
 
 def _codigo(valor: str, validos, o_que: str) -> str:
@@ -172,13 +192,35 @@ def criar(o_que: str, categoria: str, nome: str, descricao: str, segmento: str =
             novo |= dict(segmento=_codigo(segmento, SEGMENTOS, "segmento"), custo_essencial="sim" if essencial else "nao")
     else:
         renda = _codigo(tipo_renda, TIPOS_DE_RENDA, "tipo de renda")
-        extra = renda == "Extraordinária"
-        prevista = "Não" if extra else {"Fixa": "Sim", "Variável": "Se recorrente", "Sazonal": "Sim, à parte"}[novo["periodicidade"]]
-        novo |= dict(tipo_renda=renda, entra_receita_prevista=prevista, entra_regua_50_30_20="Não" if extra else "Sim",
-                     renda_passiva="Sim" if renda == "Passiva" else "Não")
+        novo |= dict(tipo_renda=renda, entra_receita_prevista=_prevista(renda, novo["periodicidade"]),
+                     entra_regua_50_30_20="Não" if renda == "Extraordinária" else "Sim", renda_passiva="Sim" if renda == "Passiva" else "Não")
     linhas.insert(_depois_do_grupo(linhas, novo, "categoria"), novo)
     _gravar("subcategorias.csv", linhas)
     return novo
+
+
+def _prevista(renda: str, periodicidade: str) -> str:
+    """entra_receita_prevista de um item criado pela pessoa."""
+    return "Não" if renda == "Extraordinária" else {"Fixa": "Sim", "Variável": "Se recorrente", "Sazonal": "Sim, à parte"}[periodicidade]
+
+
+def achar(nome: str) -> tuple[str, dict[str, str]]:
+    """(arquivo, linha) da subcategoria, movimentação ou tipo de investimento com esse nome."""
+    for arquivo in ("subcategorias.csv", "movimentacoes.csv", "tipos_investimento.csv"):
+        chave = CHAVE[arquivo.removesuffix(".csv")]
+        for l in _ler(arquivo):
+            if _igual(nome) in {_igual(ARQ.fora(l[chave])), _igual(l[chave]), _igual(ARQ.nome_na_tela(l[chave]))}:
+                return arquivo, l
+    raise SystemExit(f"Não existe subcategoria, movimentação nem tipo de investimento {nome!r}")
+
+
+def _lugar(item: dict[str, str]) -> tuple[str, str]:
+    """(categoria, subcategoria) como ficam nos lançamentos."""
+    return (item["grupo"], item["movimentacao"]) if "movimentacao" in item else (item["categoria"], item["subcategoria"])
+
+
+def _par(l: dict[str, str]) -> tuple[str, str]:
+    return l.get("categoria") or "", l.get("subcategoria") or ""
 
 
 def usos(item: dict[str, str], investimento: bool) -> Counter[str]:
@@ -187,32 +229,130 @@ def usos(item: dict[str, str], investimento: bool) -> Counter[str]:
     if investimento:
         n[ARQ.arquivo("ativos.csv")] = sum(a["tipo"] == item["tipo"] for a in _ler("ativos.csv"))
         return +n
-    par = (item["categoria"], item["subcategoria"])
-    for nome in ("regras.csv", "confirmacoes.csv", "orcamento.csv", "dividas.csv"):
-        n[ARQ.arquivo(nome)] = sum((l.get("categoria"), l.get("subcategoria")) == par for l in _ler(nome))
-    n[ARQ.pasta("lancamentos")] = sum((l["categoria"], l["subcategoria"]) == par for p in LANCAMENTOS.glob("*.csv") for l in ler_csv(p))
+    par = _lugar(item)
+    for nome in COM_CATEGORIA:
+        n[ARQ.arquivo(nome)] = sum(_par(l) == par for l in _ler(nome))
+    n[ARQ.pasta("lancamentos")] = sum(_par(l) == par for p in LANCAMENTOS.glob("*.csv") for l in ler_csv(p))
     return +n
 
 
+def _livre(arquivo: str, item: dict[str, str]) -> None:
+    """Para se o item não pode mudar de nome nem sair."""
+    nome = item[CHAVE[arquivo.removesuffix(".csv")]]
+    if (item.get("bloqueada") or item.get("bloqueado")) == "sim":
+        raise SystemExit(f"{ARQ.fora(nome)} é fixo: não muda de nome nem sai.")
+    if nome in DO_PROGRAMA:
+        raise SystemExit(f"{ARQ.fora(nome)} é fixo: as contas do EconoWise procuram por esse nome. Dá para mudar o segmento, a periodicidade e a descrição.")
+
+
 def tirar(nome: str) -> dict[str, str]:
-    for arquivo, chave, trava in (("subcategorias.csv", "subcategoria", "bloqueada"), ("tipos_investimento.csv", "tipo", "bloqueado")):
-        linhas = _ler(arquivo)
-        item = next((l for l in linhas if _igual(ARQ.fora(l[chave])) == _igual(nome)), None)
-        if item is None:
-            continue
-        if item[trava] == "sim" or item[chave] in DESTINO_PADRAO:
-            raise SystemExit(f"{nome} é fixo: não sai.")
-        if onde := usos(item, chave == "tipo"):
-            raise SystemExit(f"{nome} está em uso ({', '.join(f'{a}: {q}' for a, q in onde.items())}). Troque a categoria desses antes.")
-        _gravar(arquivo, [l for l in linhas if l is not item])
-        return item
-    raise SystemExit(f"Não existe subcategoria nem tipo de investimento {nome!r}")
+    arquivo, item = achar(nome)
+    if arquivo == "movimentacoes.csv":
+        raise SystemExit(f"{nome} é uma movimentação: não sai.")
+    _livre(arquivo, item)
+    if onde := usos(item, arquivo == "tipos_investimento.csv"):
+        raise SystemExit(f"{nome} está em uso ({', '.join(f'{a}: {q}' for a, q in onde.items())}). Junte com outra antes: mudar \"{nome}\" --juntar-em \"<outra>\".")
+    _gravar(arquivo, [l for l in _ler(arquivo) if l != item])
+    return item
+
+
+def _somar_orcamento(linhas: list[dict[str, str]], de: tuple[str, str], para: tuple[str, str]) -> list[dict[str, str]]:
+    """Os valores de `de` somam nos de `para`, mês a mês: cada linha vale do seu começo até a próxima da mesma subcategoria."""
+    antigas, resto = [l for l in linhas if _par(l) in (de, para)], [l for l in linhas if _par(l) not in (de, para)]
+
+    def vale(par: tuple[str, str], dia: str) -> Decimal:
+        l = max((l for l in antigas if _par(l) == par and l["vigencia_inicio"] <= dia), key=lambda l: l["vigencia_inicio"], default=None)
+        return Decimal(l["valor_mensal"] or 0) if l else Decimal(0)
+
+    dias = sorted({l["vigencia_inicio"] for l in antigas})
+    return resto + [antigas[0] | dict(categoria=para[0], subcategoria=para[1], valor_mensal=f"{vale(de, d) + vale(para, d):.2f}", vigencia_inicio=d) for d in dias]
+
+
+def _passar(de: tuple[str, str], para: tuple[str, str], campos: dict[str, str]) -> None:
+    """Troca `de` por `para` em tudo que já foi gravado. `campos`: segmento e periodicidade, copiados em cada lançamento."""
+    if de != para:
+        for nome in COM_CATEGORIA:
+            linhas = _ler(nome)
+            if not any(_par(l) == de for l in linhas):
+                continue
+            if nome == "orcamento.csv" and any(_par(l) == para for l in linhas):
+                linhas = _somar_orcamento(linhas, de, para)
+            ARQ.gravar(_arquivo(nome), list(linhas[0]), [l | dict(categoria=para[0], subcategoria=para[1]) if _par(l) == de else l for l in linhas])
+    for p in sorted(LANCAMENTOS.glob("*.csv")):
+        linhas = ler_csv(p)
+        if any(_par(l) == de for l in linhas):
+            ARQ.gravar(p, COLUNAS, [l | campos | dict(categoria=para[0], subcategoria=para[1]) if _par(l) == de else l for l in linhas])
+
+
+def mudar(nome: str, novo_nome: str = "", segmento: str = "", periodicidade: str = "", essencial: str = "", descricao: str = "", juntar_em: str = "",
+          tributacao: str = "", garantia: str = "", aplicar: bool = False) -> tuple[dict[str, str], dict[str, str], Counter[str]]:
+    """(como era, como fica, onde aparece). Com `juntar_em`, "como fica" é a linha da outra subcategoria."""
+    arquivo, item = achar(nome)
+    investimento, movimentacao = arquivo == "tipos_investimento.csv", arquivo == "movimentacoes.csv"
+    chave = CHAVE[arquivo.removesuffix(".csv")]
+    if not any((novo_nome, segmento, periodicidade, essencial, descricao, juntar_em, tributacao, garantia)):
+        raise SystemExit("Diga o que muda.")
+    linhas, onde = _ler(arquivo), usos(item, investimento)
+    if juntar_em:
+        if novo_nome or segmento or periodicidade or essencial or descricao or tributacao or garantia:
+            raise SystemExit("--juntar-em vai sozinho: a outra subcategoria fica como está.")
+        _livre(arquivo, item)
+        no_arquivo, outra = achar(juntar_em)
+        if investimento or movimentacao or no_arquivo != arquivo or outra["tipo"] != item["tipo"] or outra == item:
+            raise SystemExit("Só dá para juntar duas subcategorias diferentes do mesmo tipo: duas de despesa ou duas de receita.")
+        if outra["categoria"] != "Dívidas" and any(_par(d) == _lugar(item) for d in _ler("dividas.csv")):
+            raise SystemExit(f"{ARQ.fora(item[chave])} está em {ARQ.arquivo('dividas.csv')}: só junta com outra da categoria {ARQ.fora('Dívidas')}.")
+        if aplicar:
+            _passar(_lugar(item), _lugar(outra), {c: outra[c] for c in ("segmento", "periodicidade")})
+            _gravar(arquivo, [l for l in linhas if l != item])
+        return item, outra, onde
+    novo = dict(item)
+    if descricao:
+        novo["descricao_grupo" if movimentacao else "descricao"] = mascarar(descricao.strip())
+    if novo_nome:
+        _livre(arquivo, item)
+        existentes = [l[CHAVE[a]] for a in ("subcategorias", "movimentacoes", "tipos_investimento") for l in _ler(f"{a}.csv") if l != item]
+        novo[chave] = nome_novo(novo_nome, existentes)
+    if (segmento or periodicidade or essencial) and (investimento or movimentacao):
+        raise SystemExit("Segmento, periodicidade e custo essencial são só das subcategorias.")
+    if (tributacao or garantia) and not investimento:
+        raise SystemExit("Tributação e garantia são só dos tipos de investimento.")
+    novo |= {k: mascarar(v.strip()) for k, v in (("tributacao", tributacao), ("garantia", garantia)) if v}
+    if segmento or essencial:
+        if item["tipo"] != "despesa" or item["categoria"] == "Dívidas":
+            raise SystemExit("Segmento e custo essencial são só das despesas, menos as dívidas: a parcela tem o segmento dela e nunca é custo essencial.")
+        novo |= {"segmento": _codigo(segmento, SEGMENTOS, "segmento")} if segmento else {}
+        novo |= {"custo_essencial": _codigo(essencial, ("sim", "nao"), "custo essencial")} if essencial else {}
+    if periodicidade:
+        novo["periodicidade"] = _codigo(periodicidade, PERIODICIDADES, "periodicidade")
+        if item["tipo"] == "receita" and novo["periodicidade"] != item["periodicidade"]:
+            novo["entra_receita_prevista"] = _prevista(item["tipo_renda"], novo["periodicidade"])
+    if aplicar:
+        _gravar(arquivo, [novo if l == item else l for l in linhas])
+        if investimento:
+            if novo["tipo"] != item["tipo"] and onde:
+                ativos = _ler("ativos.csv")
+                _gravar("ativos.csv", [a | {"tipo": novo["tipo"]} if a["tipo"] == item["tipo"] else a for a in ativos])
+        else:
+            _passar(_lugar(item), _lugar(novo), {} if movimentacao else {c: novo[c] for c in ("segmento", "periodicidade")})
+    return item, novo, onde
 
 
 # ---------- comandos ----------
 
 
+def _mostrar_mudanca(antes: dict[str, str], depois: dict[str, str], onde: Counter[str], juntar: bool) -> None:
+    fora = lambda c, v: (v if c in ("descricao", "descricao_grupo", "tributacao", "garantia") else ARQ.fora(v)) or "(vazio)"  # noqa: E731
+    if juntar:
+        print(f"{' › '.join(map(ARQ.fora, _lugar(antes)))} sai, e o que era dela vai para {' › '.join(map(ARQ.fora, _lugar(depois)))}")
+    for c in [] if juntar else [c for c in antes if antes[c] != depois[c]]:
+        print(f"{c}: {fora(c, antes[c])} → {fora(c, depois[c])}")
+    print(f"Já aparece em: {', '.join(f'{a} ({q})' for a, q in onde.items()) or 'nenhum lugar'}")
+
+
 def _mostrar_pais() -> None:
+    if not MODELOS.is_dir():
+        raise SystemExit("Só o plugin tem as listas de cada país.")
     if not ARQ.pais:
         print("PAÍS NÃO INFORMADO: pergunte e grave com idioma.py mudar --pais <código>.")
     elif not tem_lista(ARQ.pais):
@@ -241,10 +381,19 @@ def main(argv: list[str] | None = None) -> int:
         c.add_argument(f"--{op}", default="")
     c.add_argument("--essencial", action="store_true", help="entra no Custo de Vida")
     c.add_argument("--reserva", action="store_true", help="serve para a reserva de emergência")
+    m = sub.add_parser("mudar")
+    m.add_argument("nome")
+    for op in ("novo-nome", "segmento", "periodicidade", "descricao", "juntar-em", "tributacao", "garantia"):
+        m.add_argument(f"--{op}", default="")
+    m.add_argument("--essencial", default="", help="sim ou nao")
+    m.add_argument("--aplicar", action="store_true")
     sub.add_parser("tirar").add_argument("nome")
     a = ap.parse_args(argv)
     if a.cmd == "pais":
         _mostrar_pais()
+    elif a.cmd == "mudar":
+        _mostrar_mudanca(*mudar(**{k: v for k, v in vars(a).items() if k != "cmd"}), bool(a.juntar_em))
+        print("Gravado." if a.aplicar else "Simulação. Para gravar, repita com --aplicar.")
     elif a.cmd == "tirar":
         tirar(a.nome)
         print(f"Tirei: {a.nome}")

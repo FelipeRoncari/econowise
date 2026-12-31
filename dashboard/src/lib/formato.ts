@@ -19,7 +19,7 @@ const MENOS = '−' // sinal de menos tipográfico
 /** "R$ 1.234,56" (com centavos, na moeda da pessoa), com o sinal de menos tipográfico. */
 export const formatarValor = (v: number) => dinheiro.format(v).replace('-', MENOS)
 /** "R$ 1.235" (sem centavos), com o sinal de menos tipográfico. */
-export const formatarValorInteiro = (v: number) => dinheiroInteiro.format(Math.round(v) || 0).replace('-', MENOS)
+export const formatarValorInteiro = (v: number) => dinheiroInteiro.format(arredondar(v, 0) || 0).replace('-', MENOS)
 export const formatarInteiro = (v: number) => numInteiro.format(v)
 
 /** Arredonda para cima a partir de 5 (meio para longe de zero), com `casas` casas. */
@@ -61,6 +61,13 @@ export function formatarPct(fracao: number, casas = 1, sinal = false): string {
   return t('{n}%', { n: pre + s })
 }
 
+const LISTA = new Intl.ListFormat(LOCAL, { type: 'conjunction' })
+/** "Moradia, Saúde e Transporte". */
+export const emLista = (nomes: string[]) => LISTA.format(nomes)
+
+/** "(12,3%)": a parte de `base`, para depois do valor. */
+export const comPct = (parte: number, base: number) => `(${formatarPct(base ? parte / base : 0)})`
+
 /** Variação "−R$ 1.900 (−20,5%)" ou "+R$ 500 (+14,1%)"; % omitido se a base for zero. */
 export function formatarVariacao(atual: number, anterior: number): { valor: string; pct: string | null; delta: number } {
   const delta = atual - anterior
@@ -68,6 +75,21 @@ export function formatarVariacao(atual: number, anterior: number): { valor: stri
   const pct = anterior !== 0 ? `(${formatarPct(delta / Math.abs(anterior), 1, true)})` : null
   return { valor, pct, delta }
 }
+
+const DECIMAL = num2.formatToParts(1.5).find((p) => p.type === 'decimal')!.value
+
+/** Número digitado pela pessoa, no formato dela: "1.234,5" em português, "1,234.5" em inglês. "1.5" também vale em português. null = não é número. */
+export function lerNumero(texto: string): number | null {
+  const outro = DECIMAL === ',' ? '.' : ','
+  let s = texto.replace(/[^\d.,−-]/g, '').replace('−', '-')
+  if (!s.includes(DECIMAL) && new RegExp(`^-?\\d*\\${outro}\\d{1,2}$`).test(s)) s = s.replace(outro, DECIMAL)
+  s = s.replaceAll(outro, '').replace(DECIMAL, '.')
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : null
+}
+
+const numLivre = formatador({ maximumFractionDigits: 2 })
+/** Número para um campo de formulário: até duas casas, sem zeros à toa. */
+export const formatarNumero = (v: number) => numLivre.format(v).replace('-', MENOS)
 
 /** Número com uma casa, no formato da pessoa: "2,5". */
 export const formatarDecimal = (v: number) => num1.format(v)

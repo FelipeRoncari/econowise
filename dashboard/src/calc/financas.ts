@@ -1,4 +1,6 @@
-import type { Ativo, Dados, Lancamento } from '@/dados/carregar'
+import type { Ativo, Lancamento } from '@/dados/carregar'
+import { somarDias } from '@/lib/datas'
+import { nome } from '@/lib/idioma'
 import { chavePeriodo, type Agrupamento, type Periodo } from '@/lib/periodos'
 
 export const noPeriodo = (data: string, p: Periodo) => data >= p.inicio && data <= p.fim
@@ -6,12 +8,20 @@ export const noPeriodo = (data: string, p: Periodo) => data >= p.inicio && data 
 /** Receita ou despesa (movimentações e investimentos ficam fora de receitas, despesas e balanço). */
 export const ehReceita = (l: Lancamento) => l.tipo === 'receita'
 export const ehDespesa = (l: Lancamento) => l.tipo === 'despesa'
+/** Falta classificar: sem tipo, não é receita nem despesa. Pode ser uma transferência ou o pagamento de uma fatura, que contariam duas vezes. */
+export const foraDosTotais = (l: Lancamento) => !l.tipo
 
 /** Valor positivo de uma receita ou despesa (despesa vem negativa no CSV). */
 export const valorAbs = (l: Lancamento) => (l.tipo === 'despesa' ? -l.valor : l.valor)
 
 export const ehFixa = (l: Lancamento) => l.periodicidade === 'Fixa'
+/** Cai uma vez no mês, em valor já conhecido: conta fixa ou parcela. Não segue o ritmo dos dias. */
+export const caiDeUmaVez = (l: Lancamento) => ehFixa(l) || l.parcela !== ''
 export const ehReserva = (a: Ativo) => a.finalidade === 'Reserva'
+
+const FUTURO = nome('Futuro · Aportes')
+/** Dinheiro separado para o futuro (reserva, metas, investimentos): sai da conta, mas não é despesa. */
+export const ehAporte = (l: Lancamento) => l.tipo === 'movimentacao' && l.categoria === FUTURO
 
 /** Soma `valor(l)` por chave de período. */
 export function somaPorPeriodo(ls: Lancamento[], agr: Agrupamento, valor: (l: Lancamento) => number = valorAbs) {
@@ -64,93 +74,8 @@ export function acumulador(pontos: { data: string; valor: number }[]): (d: strin
   }
 }
 
-export type Patrimonio = {
-  caixa: (d: string) => number
-  investido: (d: string) => number
-  dividas: number // saldo devedor cadastrado hoje (dividas.csv)
-  pl: (d: string) => number
-  rendimento: (ini: string, fim: string) => number
-  aportes: (ini: string, fim: string) => number
-  resgates: (ini: string, fim: string) => number
-  rentabilidade: (ini: string, fim: string) => number
-  referenciaAcumulada: (ini: string, fim: string) => number
-}
-
-/**
- * Caixa = saldo inicial das contas + lançamentos de extrato (sem os derivados).
- * Investido = saldo da carteira (dados/mercado/rentabilidade_diaria.csv).
- * Patrimônio líquido hoje = caixa + investido − dívidas; para trás, varia com receitas − despesas + rendimentos.
- */
-export function patrimonio(d: Dados): Patrimonio {
-  const contas = new Map(d.contas.map((c) => [c.id, c]))
-  const movCaixa: { data: string; valor: number }[] = []
-  for (const c of d.contas) movCaixa.push({ data: c.data_saldo_inicial, valor: Number(c.saldo_inicial) || 0 })
-  for (const l of d.lancamentos) {
-    const c = contas.get(l.conta)
-    if (!c || l.derivado || l.data <= c.data_saldo_inicial) continue
-    movCaixa.push({ data: l.data, valor: l.valor })
-  }
-  const caixa = acumulador(movCaixa)
-
-  const cart = d.carteira.filter((x) => x.ativo === 'carteira')
-  const saldoDatas = cart.map((x) => x.data)
-  const investido = (dia: string) => {
-    let lo = 0
-    let hi = saldoDatas.length - 1
-    let r = -1
-    while (lo <= hi) {
-      const m = (lo + hi) >> 1
-      if (saldoDatas[m] <= dia) {
-        r = m
-        lo = m + 1
-      } else hi = m - 1
-    }
-    return r < 0 ? 0 : cart[r].saldo
-  }
-  const rend = acumulador(cart.map((x) => ({ data: x.data, valor: x.rendimento })))
-  const apo = acumulador(cart.map((x) => ({ data: x.data, valor: x.aporte })))
-  const res = acumulador(cart.map((x) => ({ data: x.data, valor: x.resgate })))
-  const entre = (f: (d: string) => number) => (ini: string, fim: string) => f(fim) - f(antes(ini))
-
-  const dividas = d.dividas.filter((x) => x.status === 'ativo').reduce((s, x) => s + (Number(x.saldo_devedor) || 0), 0)
-
-  const fluxo = acumulador(
-    d.lancamentos.filter((l) => l.tipo === 'receita' || l.tipo === 'despesa').map((l) => ({ data: l.data, valor: l.valor })),
-  )
-  const ref = d.ultimaData
-  const plRef = caixa(ref) + investido(ref) - dividas
-  const pl = (dia: string) => plRef - (fluxo(ref) - fluxo(dia)) - (rend(ref) - rend(dia))
-
-  const rentabilidade = (ini: string, fim: string) => {
-    let p = 1
-    for (const x of cart) if (x.data >= ini && x.data <= fim) p *= 1 + x.retorno
-    return p - 1
-  }
-  const referenciaAcumulada = (ini: string, fim: string) => {
-    let p = 1
-    for (const [dia, t] of d.referencia.taxas) if (dia >= ini && dia <= fim) p *= 1 + t
-    return p - 1
-  }
-
-  return {
-    caixa,
-    investido,
-    dividas,
-    pl,
-    rendimento: entre(rend),
-    aportes: entre(apo),
-    resgates: entre(res),
-    rentabilidade,
-    referenciaAcumulada,
-  }
-}
-
 /** Dia anterior (ISO). */
-export function antes(iso: string): string {
-  const d = new Date(`${iso}T12:00:00`)
-  d.setDate(d.getDate() - 1)
-  return d.toISOString().slice(0, 10)
-}
+export const antes = (iso: string) => somarDias(iso, -1)
 
 /** Primeiro dia da chave de período (para limitar ao início do filtro). */
 export function inicioDaChave(chave: string, agr: Agrupamento): string {

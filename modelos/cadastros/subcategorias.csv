@@ -95,7 +95,7 @@ receita,Empresa Própria,Lucros distribuídos,,Variável,,Ativa,Se recorrente,Si
 receita,Empresa Própria,Retirada a classificar,,Variável,,Ativa,Não,Não,Não,Indefinido até classificar,nao,Retirada informal ou adiantamento de lucro. Não entra como renda até ser classificada.
 receita,Rendimentos de Investimentos,Dividendos e JCP,,Variável,,Passiva,Se recorrente,Sim,Sim,Dividendos: regra de 2026 · JCP: exclusiva na fonte,nao,Proventos de ações creditados em conta.
 receita,Rendimentos de Investimentos,Rendimentos de FII e Fiagro,,Variável,,Passiva,Se recorrente,Sim,Sim,"Pode ser isento, conforme requisitos legais",nao,Rendimentos mensais distribuídos pelos fundos.
-receita,Rendimentos de Investimentos,Juros de renda fixa,,Variável,,Passiva,Como estimativa,Sim,Sim,CDB e Tesouro: exclusiva na fonte · LCI/LCA: isento,nao,Juros pagos em conta (cupons e vencimentos). O rendimento que fica no título aparece em Investimentos.
+receita,Rendimentos de Investimentos,Juros de renda fixa,,Variável,,Passiva,Como estimativa,Sim,Sim,CDB e Tesouro: exclusiva na fonte · LCI/LCA: isento se emitido até 2026,nao,Juros pagos em conta (cupons e vencimentos). O rendimento que fica no título aparece em Investimentos.
 receita,Rendimentos de Investimentos,Rendimento da poupança,,Variável,,Passiva,Como estimativa,Sim,Sim,Isento,nao,Rendimento creditado no aniversário da poupança.
 receita,Rendimentos de Investimentos,Rendimentos do exterior,,Variável,,Passiva,Como estimativa,Sim,Sim,Regime anual da Lei 14.754/2023,nao,Juros e dividendos de aplicações no exterior.
 receita,Aluguéis e Direitos,Aluguel recebido,,Fixa,,Passiva,Sim,Sim,Sim,Tributável · Carnê-Leão se pago por pessoa física,nao,Aluguel líquido de imóvel próprio.

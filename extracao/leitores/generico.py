@@ -11,6 +11,8 @@ Ordem da data: em R$, dia antes do mês. Em outra moeda, vale o que o arquivo pr
 
 Sinal no layout único: entrada positiva, saída negativa. Em fatura, se a maioria dos valores é positiva, compra é
 positiva no arquivo e o sinal inverte. Em extrato sem nenhum indicador de saída, o leitor para.
+
+Parcela: fica no mês da fatura dela, mesmo no banco que repete o dia da compra em todas (datar_parcelas).
 """
 
 from __future__ import annotations
@@ -21,20 +23,21 @@ import io
 import os
 import re
 import xml.etree.ElementTree as ET
+from calendar import monthrange
 from collections import Counter
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from mascara import mascarar
 from idioma import MOEDAS
-from normalizar import ARQ, Lancamento, sem_acentos
+from normalizar import ARQ, Lancamento, extrair_parcela, sem_acentos
 
 FORMATOS = ["ofx", "xml", "csv", "xlsx", "xls", "txt", "pdf"]  # ordem de preferência quando há mais de um
 
 COLUNAS_CONHECIDAS = {
-    "data": ["data", "data lancamento", "data do lancamento", "data da compra", "data compra", "data mov", "data movimento",
+    "data": ["data", "data lancamento", "data do lancamento", "data da compra", "data de compra", "data compra", "data mov", "data movimento",
              "data da transacao", "data transacao", "data e hora", "dt lancamento", "date"],
     "descricao": ["descricao", "historico", "lancamento", "lancamentos", "estabelecimento", "detalhes", "transacao",
                   "movimentacao", "titulo", "title", "description", "memo"],
@@ -480,13 +483,37 @@ def data_saldo_ofx(caminho: Path) -> date | None:
         return None
 
 
+def datar_parcelas(linhas: list[Linha], mes: str) -> None:
+    """Muitos bancos repetem em toda fatura o dia da compra. A parcela 5/10 iria para o mês da compra, e não para o dela; e, com o mesmo texto e a
+    mesma data, da segunda em diante pareceriam duplicadas. O arquivo diz qual é o caso: a distância da data até a fatura (que vence em `mes`)
+    acompanha o número da parcela, ou é zero. No primeiro, a data anda para o mês da parcela."""
+    ano, m = map(int, mes.split("-"))
+    fim = date(ano, m, monthrange(ano, m)[1])
+    numero = lambda l: tuple(map(int, l.parcela.split("/"))) if l.parcela else (1, 1)  # noqa: E731
+    seguintes = [(l, n) for l in linhas for n, total in [numero(l)] if 1 < n <= total]
+    compras = sorted(l.data for l in linhas if numero(l)[0] == 1 and l.data <= fim) or [fim.replace(day=1) - timedelta(days=11)]
+    atraso = lambda l: (compras[len(compras) // 2] - l.data).days / 30.44  # em meses, até o meio da fatura  # noqa: E731
+    volta = lambda x: min(x % 12, -x % 12)  # data sem ano: a distância só se sabe a menos de anos inteiros  # noqa: E731
+    if sum(volta(atraso(l) - (n - 1)) for l, n in seguintes) >= sum(abs(atraso(l)) for l, _ in seguintes):
+        return
+    for l, n in seguintes:
+        a, m0 = divmod(l.data.year * 12 + l.data.month - 1 + n - 1, 12)
+        nova = date(a, m0 + 1, min(l.data.day, monthrange(a, m0 + 1)[1]))
+        l.data = nova if nova <= fim else compras[-1]  # parcela antecipada, ou compra de anos atrás com a data sem o ano
+
+
 def ler(caminho: Path, arquivo_origem: str, instituicao: str, conta: str, tipo: str, mes: str, ordem: str = "") -> list[Lancamento]:
     out = []
-    for l in extrair(caminho.read_bytes(), caminho.suffix.lower().lstrip("."), tipo, mes, ordem):
+    linhas = extrair(caminho.read_bytes(), caminho.suffix.lower().lstrip("."), tipo, mes, ordem)
+    if tipo == "fatura":
+        for l in linhas:
+            l.parcela = l.parcela or extrair_parcela(l.descricao)
+        datar_parcelas(linhas, mes)
+    for l in linhas:
         x = Lancamento(data=l.data, descricao_original=l.descricao, valor=l.valor, instituicao=instituicao,
                        conta_ou_cartao=conta, forma_pagamento="credito" if tipo == "fatura" else _forma(l.descricao),
                        arquivo_origem=arquivo_origem)
-        x.parcela = l.parcela or (x.parcela if tipo == "fatura" else "")
+        x.parcela = l.parcela
         if tipo != "fatura":
             x.descricao = l.descricao
         out.append(x)

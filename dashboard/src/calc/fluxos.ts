@@ -56,6 +56,8 @@ export const FORMAS: Record<string, string> = {
   desconto_em_folha: t('Desconto em folha'),
   debito_automatico: t('Débito automático'),
   estorno: t('Estorno'),
+  dinheiro: t('Dinheiro'),
+  outra: t('Outra'),
 }
 export const nomeForma = (f: string) => FORMAS[f] ?? f
 
@@ -97,7 +99,8 @@ export type Recorrente = {
   forma: string
   instituicao: string
   valorMensal: number
-  dia: number
+  porAno?: number // nos próximos 12 meses, quando acaba antes disso (parcela de dívida)
+  dia: number | null
   proximas: { data: string; valor: number }[]
 }
 

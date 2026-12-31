@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal
 
 from classificar import _ler, carregar_subcategorias, preencher
-from normalizar import ARQ, LANCAMENTOS, Lancamento, gravar_csv, lancamentos_de, ler_csv, nome_arquivo
+from normalizar import ARQ, LANCAMENTOS, Lancamento, gravar_csv, lancamentos_de, ler_csv, nome_arquivo, numerar_ocorrencias
 
 FORMA = "desconto_em_folha"
 CONTA = "folha"
@@ -65,5 +65,6 @@ def gerar() -> int:
             por_mes.setdefault(mes, []).extend([bruto, despesa])
     n = 0
     for mes, ls in sorted(por_mes.items()):
+        numerar_ocorrencias(ls)  # dois contratos com o mesmo nome e a mesma parcela
         n += gravar_csv(LANCAMENTOS / nome_arquivo(mes, ARQ.texto("Folha"), "ajuste"), ls)
     return n

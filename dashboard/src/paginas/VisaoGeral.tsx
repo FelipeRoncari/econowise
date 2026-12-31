@@ -1,28 +1,39 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { AlertTriangle, ArrowDown, ArrowUp, Check, Landmark, Scale, TrendingUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Landmark, Scale, TrendingUp } from 'lucide-react'
 import { useDados } from '@/dados/contexto'
 import type { Lancamento } from '@/dados/carregar'
 import { BarraRodape, Cabecalho, CardKpi, CardPainel, Legenda, Secao, SeletorAgrupamento, Variacao, Vazio } from '@/componentes/base'
 import { FiltroPeriodo } from '@/componentes/FiltroPeriodo'
 import { Grafico, TipConteudo } from '@/componentes/Grafico'
-import { Sugestoes } from '@/componentes/Sugestoes'
+import { BarraUso } from '@/componentes/Listas'
+import { CardProtecao, GraficoReserva } from '@/componentes/Reserva'
+import { Revisar } from '@/componentes/Revisar'
+import { RodapeOrcado } from '@/componentes/RodapeOrcado'
 import { Rosca } from '@/componentes/Rosca'
+import { Sugestoes } from '@/componentes/Sugestoes'
 import { ControlesTabela, TabelaDetalhamento, TabelaPeriodos } from '@/componentes/Tabelas'
-import { antes, ehDespesa, ehFixa, ehReceita, mesAnterior, noPeriodo, patrimonio, soma, somaPorPeriodo } from '@/calc/financas'
+import { antes, ehDespesa, ehFixa, ehReceita, foraDosTotais, mesAnterior, noPeriodo, soma, somaPorPeriodo } from '@/calc/financas'
+import { SEM_SEGMENTO, orcamentos, ritmoDoMes, segmentoDe } from '@/calc/orcamento'
+import { patrimonio } from '@/calc/patrimonio'
 import { linhasPorCategoria, nosDetalhamento, rankingCategorias } from '@/calc/series'
 import { pontos, useAgrupamento } from '@/calc/pontos'
-import { COR, FIXAS_DESPESAS, FIXAS_RECEITAS, PALETA_DESPESAS, PALETA_INVESTIMENTOS, PALETA_RECEITAS, coresPorRanking } from '@/lib/cores'
-import { dataCurta, dataLonga, formatarInteiro, formatarPct, formatarValorInteiro, mesCurto } from '@/lib/formato'
+import { COR, CORES_PLANO, FIXAS_DESPESAS, FIXAS_RECEITAS, PALETA_DESPESAS, PALETA_RECEITAS, SEGMENTOS, SEGMENTO_DIVIDAS, coresPorRanking } from '@/lib/cores'
+import { diasNoMes, mesDe } from '@/lib/datas'
+import { comPct, dataCurta, dataLonga, diaEMes, emLista, formatarInteiro, formatarPct, formatarValorInteiro, mesCurto } from '@/lib/formato'
 import { chavesDoPeriodo, intervalo, rotuloPeriodo, subtituloGrafico } from '@/lib/periodos'
 import { nome, t, tn } from '@/lib/idioma'
+import { useReserva } from '@/lib/reserva'
+import { SecaoMetas } from './VisaoMetas'
+import { SecaoPatrimonio } from './VisaoPatrimonio'
+import { SecaoSaude } from './VisaoSaude'
 
 const R = formatarValorInteiro
 
 function Faixa() {
   const { dados } = useDados()
-  const pendentes = dados.lancamentos.filter((l) => l.status === 'para_classificar').length
   const total = dados.lancamentos.filter((l) => !l.derivado).length
+  const fora = soma(dados.lancamentos.filter(foraDosTotais), (l) => Math.abs(l.valor))
   return (
     <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2 rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-2.5 text-[13px] text-[#4b5563]">
       <span className="inline-flex items-center gap-1.5">
@@ -32,30 +43,18 @@ function Faixa() {
       <span>
         {tn(dados.arquivos.length, '{n} arquivo processado', '{n} arquivos processados')} · {tn(total, '{q} lançamento', '{q} lançamentos', { q: formatarInteiro(total) })}
       </span>
-      <span className="ml-auto">
-        {pendentes ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#fef3cd] px-2.5 py-[3px] text-[12px] font-semibold text-[#1f2937]">
-            <AlertTriangle size={14} aria-hidden />
-            {tn(pendentes, '{n} Item para Confirmar', '{n} Itens para Confirmar')}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#e3faf2] px-2.5 py-[3px] text-[12px] font-semibold text-[#047857]">
-            <Check size={14} strokeWidth={2.6} aria-hidden />
-            {t('Tudo Confirmado')}
-          </span>
-        )}
+      <span className="ml-auto flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        {fora > 0 && <span>{t('Fora dos totais até você confirmar: {valor}', { valor: R(fora) })}</span>}
+        <Revisar />
       </span>
     </div>
   )
 }
 
-function SemCadastro({ texto }: { texto: string }) {
-  return <span className="text-[12px] text-[#64748b]">{texto}</span>
-}
-
 function Cards({ rec, des }: { rec: Lancamento[]; des: Lancamento[] }) {
   const { dados, periodo } = useDados()
-  const pat = useMemo(() => patrimonio(dados), [dados])
+  const pat = patrimonio(dados)
+  const inv = pat.investimentos
   const mesAt = periodo.fim.slice(0, 7)
   const mesAnt = mesAnterior(mesAt)
   const noMes = (ls: Lancamento[], mes: string) => soma(ls.filter((l) => l.data.startsWith(mes)))
@@ -69,15 +68,20 @@ function Cards({ rec, des }: { rec: Lancamento[]; des: Lancamento[] }) {
   const totalDes = soma(des)
   const fimMesAnt = antes(`${mesAt}-01`)
   const fimMesAntAnt = antes(`${mesAnt}-01`)
-  const invFim = pat.investido(periodo.fim)
-  const invAnt = pat.investido(fimMesAnt)
+  const invFim = inv.saldo(periodo.fim)
+  const invAnt = inv.saldo(fimMesAnt)
   const plFim = pat.pl(periodo.fim)
   const plAnt = pat.pl(fimMesAnt)
   const plAntAnt = pat.pl(fimMesAntAnt)
-  const rent = pat.rentabilidade(periodo.inicio, periodo.fim)
+  const rent = inv.rentabilidade(periodo.inicio, periodo.fim)
   const acumulado = t('Acumulado de {inicio} a {fim}', { inicio: dataCurta(periodo.inicio), fim: dataCurta(periodo.fim) })
   const posicao = t('Posição em {data}', { data: dataCurta(periodo.fim) })
-  const temOrcamento = dados.orcamento.some((o) => Number(o.valor_mensal) > 0)
+  // o balanço planejado só existe quando receita e gastos estão cadastrados nos mesmos meses
+  const orc = orcamentos(dados)
+  const [previsto, orcado] = [orc.cadastradoEntre('receita', periodo.inicio, periodo.fim), orc.cadastradoEntre('despesa', periodo.inicio, periodo.fim)]
+  const planejado = previsto.valor - orcado.valor
+  const temPlano = planejado > 0 && previsto.meses.size > 0 && [...previsto.meses].join() === [...orcado.meses].join()
+  const nosMeses = (ls: Lancamento[]) => soma(ls.filter((l) => previsto.meses.has(mesDe(l.data))))
 
   return (
     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))' }}>
@@ -92,7 +96,7 @@ function Cards({ rec, des }: { rec: Lancamento[]; des: Lancamento[] }) {
           { rotulo: t('Mês Atual'), detalhe: mesCurto(mesAt), valor: R(rAt) },
           { rotulo: t('Mês Anterior'), detalhe: mesCurto(mesAnt), valor: <Variacao atual={rAt} anterior={rAnt} boa="sobe" /> },
         ]}
-        rodape={<SemCadastro texto={t('Previsto: sem receita prevista cadastrada.')} />}
+        rodape={<RodapeOrcado tipo="receita" ls={rec} />}
       />
       <CardKpi
         titulo={t('Despesas')}
@@ -105,7 +109,7 @@ function Cards({ rec, des }: { rec: Lancamento[]; des: Lancamento[] }) {
           { rotulo: t('Mês Atual'), detalhe: mesCurto(mesAt), valor: R(dAt) },
           { rotulo: t('Mês Anterior'), detalhe: mesCurto(mesAnt), valor: <Variacao atual={dAt} anterior={dAnt} boa="desce" /> },
         ]}
-        rodape={temOrcamento ? undefined : <SemCadastro texto={t('Orçamento: sem orçamento cadastrado.')} />}
+        rodape={<RodapeOrcado tipo="despesa" ls={des} />}
       />
       <CardKpi
         titulo={t('Balanço')}
@@ -119,17 +123,15 @@ function Cards({ rec, des }: { rec: Lancamento[]; des: Lancamento[] }) {
           { rotulo: t('Mês Anterior'), detalhe: mesCurto(mesAnt), valor: <Variacao atual={rAt - dAt} anterior={rAnt - dAnt} boa="sobe" /> },
         ]}
         rodape={
-          totalRec > 0 ? (
+          temPlano ? (
             <BarraRodape
-              fracao={Math.max(0, (totalRec - totalDes) / totalRec)}
+              fracao={(nosMeses(rec) - nosMeses(des)) / planejado}
               cor={COR.balanco}
               fundo="#e8effe"
-              texto={
-                <>
-                  {t('Balanço sobre a Receita')} <b className="font-semibold text-[#1f2937]">({formatarPct((totalRec - totalDes) / totalRec)})</b>
-                </>
-              }
+              texto={`${[...previsto.meses][0] === mesDe(periodo.inicio) ? t('Planejado: {valor}', { valor: R(planejado) }) : t('Planejado desde {mes}: {valor}', { valor: R(planejado), mes: mesCurto([...previsto.meses][0]) })} ${comPct(nosMeses(rec) - nosMeses(des), planejado)}`}
             />
+          ) : totalRec > 0 ? (
+            <BarraRodape fracao={(totalRec - totalDes) / totalRec} cor={COR.balanco} fundo="#e8effe" texto={`${t('Balanço sobre a Receita')} ${comPct(totalRec - totalDes, totalRec)}`} />
           ) : undefined
         }
       />
@@ -141,7 +143,7 @@ function Cards({ rec, des }: { rec: Lancamento[]; des: Lancamento[] }) {
         corValor={COR.investimento}
         legenda={posicao}
         linhas={[
-          { rotulo: t('Rendimento'), detalhe: mesCurto(mesAt), valor: `+${R(pat.rendimento(`${mesAt}-01`, periodo.fim))}` },
+          { rotulo: t('Rendimento'), detalhe: mesCurto(mesAt), valor: `+${R(inv.rendimento(`${mesAt}-01`, periodo.fim))}` },
           { rotulo: t('Mês Anterior'), detalhe: mesCurto(mesAnt), valor: <Variacao atual={invFim} anterior={invAnt} boa="sobe" /> },
         ]}
         rodape={
@@ -166,9 +168,11 @@ function Cards({ rec, des }: { rec: Lancamento[]; des: Lancamento[] }) {
           { rotulo: t('Mês Anterior'), detalhe: mesCurto(mesAnt), valor: <Variacao atual={plAnt} anterior={plAntAnt} boa="sobe" escuro soPct /> },
         ]}
         rodape={
-          <span className="text-[11.5px] leading-snug text-[#94a3b8]">
-            {t('Caixa {caixa} + Investimentos {investido} − Dívidas {dividas}', { caixa: R(pat.caixa(periodo.fim)), investido: R(invFim), dividas: R(pat.dividas) })}
-          </span>
+          periodo.fim >= dados.ultimaData ? (
+            <span className="text-[11.5px] leading-snug text-[#94a3b8]">
+              {t('Investimentos {investido} + Caixa {caixa} − Dívidas {dividas} − Cartões {cartoes}', { investido: R(pat.composicao.investido), caixa: R(pat.composicao.caixa), dividas: R(pat.composicao.dividas), cartoes: R(pat.composicao.cartoes) })}
+            </span>
+          ) : undefined
         }
       />
     </div>
@@ -342,168 +346,78 @@ export function FixasVariaveis({ tipo, ls }: { tipo: 'receita' | 'despesa'; ls: 
   )
 }
 
-function QuantoPossoGastar() {
+const SEM_DIVIDAS = SEGMENTOS.map(([x]) => x).filter((x) => x !== SEGMENTO_DIVIDAS)
+
+/** O que o orçamento do mês ainda permite gastar, por segmento. */
+function QuantoPossoGastar({ hoje }: { hoje: string }) {
   const { dados } = useDados()
-  const tem = dados.orcamento.some((o) => Number(o.valor_mensal) > 0)
+  const mes = mesDe(hoje)
+  const plano = orcamentos(dados).doMes(mes)
+  const verOrcamento = (
+    <Link to="/orcamento" className="text-[13px] font-semibold whitespace-nowrap text-[#1d4ed8]">
+      {t('Ver Orçamento')}
+    </Link>
+  )
+  if (!plano)
+    return (
+      <CardPainel titulo={t('Quanto Ainda Posso Gastar')} subtitulo={t('Orçamento de {mes} por Segmento', { mes: mesCurto(mes) })} controles={verOrcamento} className="flex-[1_1_330px]">
+        <Vazio>{t('Sem orçamento cadastrado. Cadastre o valor mensal por categoria para ver quanto ainda cabe no mês.')}</Vazio>
+      </CardPainel>
+    )
+  const gastos = dados.lancamentos.filter((l) => ehDespesa(l) && mesDe(l.data) === mes && l.data <= hoje)
+  const usado = (s: string) => soma(gastos.filter((l) => segmentoDe(l) === s))
+  const planejado = (s: string) => plano.itens.filter((i) => i.segmento === s).reduce((v, i) => v + i.valor, 0)
+  const semSegmento = usado(SEM_SEGMENTO)
+  const resta = SEM_DIVIDAS.reduce((v, s) => v + planejado(s) - usado(s), 0) - semSegmento
+  const dias = diasNoMes(mes) - Number(hoje.slice(8, 10))
+  const [ritmo, dividas, pago] = [ritmoDoMes(hoje), planejado(SEGMENTO_DIVIDAS), usado(SEGMENTO_DIVIDAS)]
   return (
-    <CardPainel
-      titulo={t('Quanto Ainda Posso Gastar')}
-      subtitulo={t('Orçamento de {mes} por Segmento', { mes: mesCurto(dados.ultimaData.slice(0, 7)) })}
-      controles={
-        <Link to="/orcamento" className="text-[13px] font-semibold whitespace-nowrap text-[#1d4ed8]">
-          {t('Ver Orçamento')}
-        </Link>
-      }
-      className="flex-[1_1_330px]"
-    >
-      {tem ? <Vazio>{t('Orçamento cadastrado: o cálculo por segmento entra com a página Orçamento.')}</Vazio> : <Vazio>{t('Sem orçamento cadastrado. Cadastre o valor mensal por categoria para ver quanto ainda cabe no mês.')}</Vazio>}
+    <CardPainel titulo={t('Quanto Ainda Posso Gastar')} subtitulo={t('Orçamento de {mes} por Segmento · Até {dia}', { mes: mesCurto(mes), dia: diaEMes(hoje) })} controles={verOrcamento} className="flex-[1_1_330px]">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="num text-[26px] leading-[1.1] font-semibold tracking-tight" style={{ color: resta < 0 ? COR.despesa : COR.receitaTexto }}>
+          {R(resta)}
+        </span>
+        <span className="text-[12.5px] text-[#4b5563]">{resta < 0 ? t('Acima do orçado para o mês') : dias ? tn(dias, '{valor} por dia · {n} dia', '{valor} por dia · {n} dias', { valor: R(resta / dias) }) : t('Mês fechado')}</span>
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+        {SEM_DIVIDAS.filter((s) => planejado(s) || usado(s)).map((s) => {
+          const [p, u] = [planejado(s), usado(s)]
+          const nomes = plano.itens.filter((i) => i.segmento === s).map((i) => i.categoria)
+          return (
+            <li key={s} className="flex flex-col gap-1.5 text-[12.5px] text-[#4b5563]">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="text-[13px] font-semibold text-[#1f2937]">{nome(s)}</span>
+                <b className="num font-semibold" style={{ color: u > p ? COR.despesa : '#1f2937' }}>
+                  {u > p ? t('{valor} acima', { valor: R(u - p) }) : t('{valor} restam', { valor: R(p - u) })}
+                </b>
+              </span>
+              <BarraUso fracao={p ? u / p : 1} marca={ritmo} cor={CORES_PLANO[s]} />
+              <span className="flex flex-wrap justify-between gap-x-3">
+                <span className="num">
+                  {t('Usado: {a} de {b}', { a: R(u), b: R(p) })} {comPct(u, p)}
+                </span>
+                {nomes.length > 0 && <span className="max-w-full truncate">{emLista(nomes.slice(0, 3))}</span>}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="mt-auto flex flex-col gap-1 border-t border-[#e2e8f0] pt-2.5 text-[12.5px] text-[#4b5563]">
+        {dividas > 0 && <span className="num">{t('Dívidas e parcelas: {a} pagos de {b}', { a: R(pago), b: R(dividas) })} {comPct(pago, dividas)}</span>}
+        {semSegmento >= 0.5 && <span className="num">{t('Sem classificação: {valor}, já descontados', { valor: R(semSegmento) })}</span>}
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="inline-block h-3 w-[2px] rounded bg-[#1f2937]" />
+          {t('Ritmo do mês')} ({formatarPct(ritmo)})
+        </span>
+      </div>
     </CardPainel>
-  )
-}
-
-function SecaoPatrimonio() {
-  const { dados, periodo } = useDados()
-  const pat = useMemo(() => patrimonio(dados), [dados])
-  const [agrInv, setAgrInv] = useAgrupamento()
-  const [agrRent, setAgrRent] = useAgrupamento()
-  const [agrApo, setAgrApo] = useAgrupamento()
-  const [agrPl, setAgrPl] = useAgrupamento()
-  const [agrCresc, setAgrCresc] = useAgrupamento()
-
-  const evolucao = useMemo(
-    () => pontos(periodo, agrInv, (_, ini, fim) => ({ saldo: pat.investido(fim), aportes: pat.aportes(ini, fim), resgates: pat.resgates(ini, fim), rendimento: pat.rendimento(ini, fim) })),
-    [periodo, agrInv, pat],
-  )
-  const rent = useMemo(
-    () => pontos(periodo, agrRent, (_, ini, fim) => ({ carteira: pat.rentabilidade(periodo.inicio, fim), referencia: pat.referenciaAcumulada(periodo.inicio, fim), noPeriodo: pat.rentabilidade(ini, fim) })),
-    [periodo, agrRent, pat],
-  )
-  const aportes = useMemo(() => pontos(periodo, agrApo, (_, ini, fim) => ({ aportes: pat.aportes(ini, fim), resgates: pat.resgates(ini, fim) })), [periodo, agrApo, pat])
-  const pl = useMemo(() => pontos(periodo, agrPl, (_, __, fim) => ({ pl: pat.pl(fim) })), [periodo, agrPl, pat])
-  const cresc = useMemo(() => {
-    const base = pontos(periodo, agrCresc, (_, __, fim) => ({ pl: pat.pl(fim) }))
-    return base.map((p, i) => {
-      const anterior = i > 0 ? Number(base[i - 1].pl) : pat.pl(antes(periodo.inicio))
-      const v = Number(p.pl)
-      return { ...p, anterior, variacao: anterior !== 0 ? (v - anterior) / Math.abs(anterior) : 0 }
-    })
-  }, [periodo, agrCresc, pat])
-
-  const classes = new Map<string, number>()
-  for (const a of dados.ativos) {
-    const ultimo = dados.carteira.filter((x) => x.ativo === a.id && x.data <= periodo.fim).at(-1)
-    if (ultimo && ultimo.saldo > 0) classes.set(a.classe, (classes.get(a.classe) ?? 0) + ultimo.saldo)
-  }
-  const porClasse = [...classes.entries()].sort((a, b) => b[1] - a[1]) // a cor segue a ordem do gráfico
-  const referencia = dados.referencia.nome // vazio: sem taxa para comparar
-
-  return (
-    <>
-      <div className="flex flex-wrap gap-4">
-        <CardPainel titulo={t('Evolução dos Investimentos')} subtitulo={subtituloGrafico(agrInv, periodo)} controles={<SeletorAgrupamento valor={agrInv} onChange={setAgrInv} />} className="flex-[1_1_460px]">
-          <Grafico
-            dados={evolucao}
-            rolagemChave={agrInv}
-            series={[{ chave: 'saldo', nome: t('Saldo'), cor: COR.investimento, corTexto: COR.investimentoTexto, tipo: 'area' }]}
-            tooltip={(p) => (
-              <TipConteudo
-                titulo={p.rotulo}
-                linhas={[
-                  { nome: t('Saldo'), cor: COR.investimento, valor: R(Number(p.saldo)) },
-                  { nome: t('Aportes'), cor: COR.aporte, valor: R(Number(p.aportes)) },
-                  { nome: t('Resgates'), cor: COR.resgate, valor: R(Number(p.resgates)) },
-                  { nome: t('Rendimento'), valor: formatarValorInteiro(Number(p.rendimento)) },
-                ]}
-              />
-            )}
-          />
-        </CardPainel>
-        <CardPainel titulo={t('Rentabilidade Acumulada (%)')} subtitulo={subtituloGrafico(agrRent, periodo)} controles={<SeletorAgrupamento valor={agrRent} onChange={setAgrRent} />} className="flex-[1_1_460px]">
-          <Grafico
-            dados={rent}
-            formato="pct"
-            rolagemChave={agrRent}
-            series={[
-              { chave: 'carteira', nome: t('Carteira'), cor: COR.investimento, corTexto: COR.investimentoTexto, tipo: 'linha' },
-              ...(referencia ? [{ chave: 'referencia', nome: referencia, cor: COR.referencia, tipo: 'linha' as const, tracejada: true, rotulos: false }] : []),
-            ]}
-            tooltip={(p) => (
-              <TipConteudo
-                titulo={p.rotulo}
-                linhas={[
-                  { nome: t('Carteira Acumulada'), cor: COR.investimento, valor: formatarPct(Number(p.carteira), 2) },
-                  ...(referencia ? [{ nome: t('{nome} Acumulado', { nome: referencia }), cor: COR.referencia, tracejado: true, valor: formatarPct(Number(p.referencia), 2) }] : []),
-                  { nome: t('Carteira no Período'), valor: formatarPct(Number(p.noPeriodo), 2) },
-                ]}
-              />
-            )}
-          />
-        </CardPainel>
-      </div>
-      <div className="flex flex-wrap gap-4">
-        <CardPainel titulo={t('Aportes e Resgates')} subtitulo={subtituloGrafico(agrApo, periodo)} controles={<SeletorAgrupamento valor={agrApo} onChange={setAgrApo} />} className="flex-[2_1_560px]">
-          <Legenda
-            itens={[
-              { nome: t('Aportes'), cor: COR.aporte },
-              { nome: t('Resgates'), cor: COR.resgate },
-            ]}
-          />
-          <Grafico
-            dados={aportes}
-            rolagemChave={agrApo}
-            series={[
-              { chave: 'aportes', nome: t('Aportes'), cor: COR.aporte, tipo: 'barra' },
-              { chave: 'resgates', nome: t('Resgates'), cor: COR.resgate, corTexto: COR.investimento, tipo: 'barra' },
-            ]}
-            tooltip={(p) => (
-              <TipConteudo
-                titulo={p.rotulo}
-                linhas={[
-                  { nome: t('Aportes'), cor: COR.aporte, valor: R(Number(p.aportes)) },
-                  { nome: t('Resgates'), cor: COR.resgate, valor: R(Number(p.resgates)) },
-                ]}
-              />
-            )}
-          />
-        </CardPainel>
-        <CardPainel titulo={t('Investimentos por Categoria')} subtitulo={t('Posição em {data}', { data: dataLonga(periodo.fim) })} className="flex-[1_1_330px]">
-          {porClasse.length ? <Rosca fatias={porClasse.map(([c, valor]) => ({ nome: nome(c), valor }))} paleta={porClasse.map(([c]) => PALETA_INVESTIMENTOS[c] ?? '#c4b5fd')} /> : <Vazio>{t('Sem saldo investido em {data}.', { data: dataLonga(periodo.fim) })}</Vazio>}
-        </CardPainel>
-      </div>
-      <div className="flex flex-wrap gap-4">
-        <CardPainel titulo={t('Valor do Patrimônio Líquido')} subtitulo={subtituloGrafico(agrPl, periodo)} controles={<SeletorAgrupamento valor={agrPl} onChange={setAgrPl} />} className="flex-[1_1_460px]">
-          <Grafico
-            dados={pl}
-            rolagemChave={agrPl}
-            series={[{ chave: 'pl', nome: t('Patrimônio Líquido'), cor: COR.pl, tipo: 'area', corPonto: (v) => (v < 0 ? COR.despesa : COR.pl) }]}
-            tooltip={(p) => <TipConteudo titulo={p.rotulo} linhas={[{ nome: t('Patrimônio Líquido'), cor: COR.pl, valor: R(Number(p.pl)) }]} />}
-          />
-        </CardPainel>
-        <CardPainel titulo={t('Crescimento do Patrimônio Líquido')} subtitulo={subtituloGrafico(agrCresc, periodo)} controles={<SeletorAgrupamento valor={agrCresc} onChange={setAgrCresc} />} className="flex-[1_1_460px]">
-          <Grafico
-            dados={cresc}
-            formato="pct"
-            rolagemChave={agrCresc}
-            series={[{ chave: 'variacao', nome: t('Variação (%)'), cor: COR.pl, tipo: 'linha', corPonto: (v) => (v < 0 ? COR.despesa : COR.receitaTexto) }]}
-            tooltip={(p) => (
-              <TipConteudo
-                titulo={p.rotulo}
-                linhas={[
-                  { nome: t('Variação (%)'), valor: formatarPct(Number(p.variacao), 1, true) },
-                  { nome: t('Patrimônio Líquido'), valor: R(Number(p.pl)) },
-                  { nome: t('Período Anterior'), valor: R(Number(p.anterior)) },
-                ]}
-              />
-            )}
-          />
-        </CardPainel>
-      </div>
-    </>
   )
 }
 
 export default function VisaoGeral() {
   const { dados, periodo } = useDados()
+  const hoje = periodo.fim < dados.ultimaData ? periodo.fim : dados.ultimaData
+  const { r, cfg, setCfg } = useReserva(dados, hoje)
   const rec = useMemo(() => dados.lancamentos.filter((l) => ehReceita(l) && noPeriodo(l.data, periodo)), [dados, periodo])
   const des = useMemo(() => dados.lancamentos.filter((l) => ehDespesa(l) && noPeriodo(l.data, periodo)), [dados, periodo])
   const coresRec = useMemo(() => coresPorRanking(rankingCategorias(rec).map(([n]) => n), PALETA_RECEITAS), [rec])
@@ -528,11 +442,23 @@ export default function VisaoGeral() {
       <div className="flex flex-wrap gap-4">
         <FixasVariaveis tipo="receita" ls={rec} />
         <FixasVariaveis tipo="despesa" ls={des} />
-        <QuantoPossoGastar />
+        <QuantoPossoGastar hoje={hoje} />
       </div>
 
       <Secao titulo={t('Patrimônio Líquido e Investimentos')} />
-      <SecaoPatrimonio />
+      <SecaoPatrimonio hoje={hoje} />
+
+      <Secao titulo={t('Reserva de Emergência')} />
+      <div className="flex flex-wrap gap-4">
+        <CardProtecao r={r} cfg={cfg} setCfg={setCfg} />
+        <GraficoReserva r={r} hoje={hoje} className="flex-[2_1_560px]" />
+      </div>
+
+      <Secao titulo={t('Saúde Financeira')} />
+      <SecaoSaude r={r} hoje={hoje} />
+
+      <Secao titulo={t('Metas e Sonhos')} />
+      <SecaoMetas hoje={hoje} />
 
       <Secao titulo={t('Sugestões da IA')} />
       <Sugestoes />

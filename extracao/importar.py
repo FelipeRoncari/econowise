@@ -7,8 +7,8 @@ Uso:
 - Um CSV de saída por documento: AAAA-MM_<instituicao>_<extrato|fatura>.csv.
 - Reimportar um mês regrava o CSV dele. Ordem: 1) confirmações da pessoa (cadastros/confirmacoes.csv, por id);
   2) pareamento do Pix no crédito (extrato); 3) regras de regras.csv; 4) o resto fica para classificar.
-- Depois gera os lançamentos derivados (não vêm de extrato): ajuste de folha (folha.py) e juros de parcelamento
-  da fatura (juros_cartao.py).
+- Depois gera os lançamentos que não vêm de extrato: ajuste de folha (folha.py), juros de parcelamento da fatura
+  (juros_cartao.py) e o que a pessoa cadastrou à mão (manuais.py).
 - Lançamento cujo id já está em OUTRO CSV de dados/lancamentos/ é duplicado e fica de fora.
 - Extrato: confere a sequência de saldos com o saldo final do OFX do mesmo mês e, do primeiro mês, calcula o saldo inicial da conta
   (contas.csv). Só preenche o que está vazio ou o que ele mesmo calculou.
@@ -28,6 +28,7 @@ from dedupe import ids_existentes, sem_duplicados
 from inventario import DESTINO, identificar_organizado
 import folha
 import juros_cartao
+import manuais
 from leitores import generico, nubank_extrato, nubank_fatura
 from normalizar import ARQ, BRUTOS, CADASTROS, LANCAMENTOS, Lancamento, gravar_csv, ler_csv, nome_arquivo, slug, valor_br
 
@@ -256,6 +257,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Ajuste de folha (consignado descontado do salário, gerado de dividas.csv): {n} lançamentos")
     n, juros = juros_cartao.gerar()
     print(f"Juros de parcelamento/renegociação da fatura (derivados): {n} lançamentos, juros {brl(juros)}")
+    if n := manuais.gerar():
+        print(f"Fora do extrato, cadastrados à mão (lancamentos_manuais.csv): {n} lançamentos")
     avisos = fora_do_padrao()
     if avisos:
         print(f"\nCONFIRMAR COM VOCÊ ({len(avisos)}): receitas fora do padrão")

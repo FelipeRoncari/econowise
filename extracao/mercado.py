@@ -296,6 +296,7 @@ def sincronizar_movimentos() -> tuple[int, list[str]]:
     rdb = [a for a in ativos if a["tipo"] == "RDB" and a["instituicao"] == "Nubank"]
     novos: list[dict[str, str]] = []
     avisos: list[str] = []
+    ligados = 0
     for caminho in sorted(LANCAMENTOS.glob("*.csv")):
         if ARQ.origem(caminho.stem.rsplit("_", 1)[-1]) == "ajuste":
             continue
@@ -309,6 +310,10 @@ def sincronizar_movimentos() -> tuple[int, list[str]]:
                     f"{l['data']} {l['descricao_original']} R$ {abs(Decimal(l['valor'])):.2f}: qual caixinha? "
                     "(nenhuma aberta ou mais de uma em ativos.csv)"
                 )
+                continue
+            if manual := _cadastrado_antes(movs, alvo, op, l):
+                manual |= {"data": l["data"], "lancamento_id": l["id"]}
+                ligados += 1
                 continue
             novos.append(
                 {
@@ -324,10 +329,16 @@ def sincronizar_movimentos() -> tuple[int, list[str]]:
                     "observacao": ARQ.texto("extrato Nubank"),
                 }
             )
-    if novos:
+    if novos or ligados:
         todos = sorted(movs + novos, key=lambda m: (m["data"], m["ativo_id"], m["id"]))
         _gravar(CADASTROS / "movimentos_carteira.csv", COLUNAS_MOV, todos)
     return len(novos), avisos
+
+
+def _cadastrado_antes(movs: list[dict[str, str]], ativo_id: str, operacao: str, l: dict[str, str]) -> dict[str, str] | None:
+    """Movimento que a pessoa cadastrou à mão antes de o extrato chegar, com o mesmo valor e até 3 dias de diferença: é o mesmo dinheiro."""
+    return next((m for m in movs if not m["lancamento_id"] and (m["ativo_id"], m["operacao"]) == (ativo_id, operacao) and Decimal(m["valor"]) == abs(Decimal(l["valor"]))
+                 and abs(date.fromisoformat(m["data"]) - date.fromisoformat(l["data"])) <= timedelta(days=3)), None)
 
 
 def _caixinha(rdb: list[dict[str, str]], movs: list[dict[str, str]], data: str) -> str | None:
@@ -349,18 +360,61 @@ def _caixinha(rdb: list[dict[str, str]], movs: list[dict[str, str]], data: str) 
 # ---------- rentabilidade ----------
 
 
+def _numero(texto: str) -> float:
+    return float(texto.replace(",", "."))
+
+
+def _uteis_do_mes(mes: date, uteis: set[date]) -> int:
+    """Dias úteis do mês pela série do CDI; no mês que ela não cobre inteiro, de segunda a sexta."""
+    seguinte = (mes + timedelta(days=32)).replace(day=1)
+    dias = [mes + timedelta(days=i) for i in range((seguinte - mes).days)]
+    inteiro = bool(uteis) and min(uteis) <= mes and max(uteis) >= seguinte
+    return sum(d in uteis if inteiro else d.weekday() < 5 for d in dias)
+
+
+def _ipca_por_dia(ipca: dict[date, float], uteis: set[date]) -> Callable[[date], float]:
+    """Parte do IPCA que cai em cada dia útil. Mês ainda sem IPCA publicado usa o do último que saiu."""
+    guardados: dict[date, float] = {}
+
+    def do_dia(d: date) -> float:
+        mes = d.replace(day=1)
+        if mes not in guardados:
+            publicado = max((m for m in ipca if m <= mes), default=min(ipca))
+            guardados[mes] = (1 + ipca[publicado] / 100) ** (1 / _uteis_do_mes(mes, uteis)) - 1
+        return guardados[mes]
+
+    return do_dia
+
+
+# o que pode vir junto da porcentagem na taxa do contrato. Outra palavra, ou número sem %, muda a conta: melhor parar do que chutar 100% do CDI
+_NA_TAXA = set("cdi di selic ipca tesouro taxa pre prefixado prefixada fixa mais do da de ao ano a aa of per year plus del al du par an".split())
+
+
 def taxa_diaria(ativo: dict[str, str], series: dict[str, dict[date, float]]) -> Callable[[date], float]:
-    """Taxa do dia (fração) pelo contrato. CDI/Selic: "100% CDI", "110%". Prefixado: "12% a.a."."""
+    """Taxa do dia útil (fração) pelo contrato, em real.
+    - indexador CDI ou Selic: "100% CDI", "110%" ou, com uma parte fixa ao ano, "CDI + 1,5%".
+    - indexador Prefixado: "12% a.a.".
+    - indexador IPCA: "IPCA + 6%". É o rendimento do contrato, não o preço de venda antes do vencimento."""
     indexador = sem_acentos(ativo["indexador"]).strip().lower()
-    m = re.search(r"([\d.,]+)\s*%", ativo["taxa_contrato"])
-    pct = float(m.group(1).replace(",", ".")) / 100 if m else None
+    partes = re.findall(r"(\+?)\s*(\d+(?:[.,]\d+)?)\s*%", ativo["taxa_contrato"])
+    fixa = next((_numero(v) / 100 for mais, v in partes if mais), 0.0)
+    pct = next((_numero(v) / 100 for mais, v in partes if not mais), None)
+    resto = set(re.findall(r"\w+", sem_acentos(re.sub(r"\+?\s*\d+(?:[.,]\d+)?\s*%", " ", ativo["taxa_contrato"])).lower()))
+    if resto - _NA_TAXA or resto & {"cdi", "selic", "ipca"} - {indexador} or len({mais for mais, _ in partes}) < len(partes):
+        raise ValueError(f"{ativo['id']}: não sei calcular {ativo['taxa_contrato']!r} com indexador {ativo['indexador']!r}. Escreva \"110% CDI\", \"CDI + 1,5%\", \"IPCA + 6%\" ou \"12% a.a.\"")
+    por_dia = lambda anual: (1 + anual) ** (1 / 252) - 1  # noqa: E731
     if indexador in {"cdi", "selic"}:
-        base, mult = series[indexador], (pct if pct is not None else 1.0)
-        return lambda d: mult * base.get(d, 0.0) / 100
+        base, mult, extra = series[indexador], pct if pct is not None else 1.0, por_dia(fixa)
+        return lambda d: (1 + mult * base[d] / 100) * (1 + extra) - 1 if d in base else 0.0
     if indexador in {"pre", "prefixado"} and pct is not None:
-        diaria, uteis = (1 + pct) ** (1 / 252) - 1, series["cdi"]
+        diaria, uteis = por_dia(pct), series["cdi"]
         return lambda d: diaria if d in uteis else 0.0
-    raise ValueError(f"{ativo['id']}: indexador {ativo['indexador']!r} ainda não suportado: perguntar como valorizar")
+    if indexador == "ipca" and partes:
+        if not series.get("ipca"):
+            raise ValueError(f"{ativo['id']}: rende pelo IPCA, e ele ainda não foi baixado. Rode `mercado atualizar` com internet")
+        inflacao, extra, uteis = _ipca_por_dia(series["ipca"], set(series["cdi"])), por_dia(fixa or pct or 0.0), series["cdi"]
+        return lambda d: (1 + inflacao(d)) * (1 + extra) - 1 if d in uteis else 0.0
+    raise ValueError(f"{ativo['id']}: não sei calcular indexador {ativo['indexador']!r} com taxa {ativo['taxa_contrato']!r}: perguntar como valorizar")
 
 
 _PARTE = re.compile(r"([+-]?)\s*(\d+(?:[.,]\d+)?)\s*%(?:\s+(\d{4}-\d{2}-\d{2}))?")
@@ -439,13 +493,14 @@ def calcular(hoje: date | None = None) -> tuple[list[dict[str, str]], list[dict[
     ativos = _ler(CADASTROS / "ativos.csv")
     movs = _ler(CADASTROS / "movimentos_carteira.csv")
     em_real = ARQ.moeda == "BRL"
-    series = {"cdi": serie_float("cdi"), "selic": serie_float("selic")} if em_real else {}
+    series = {"cdi": serie_float("cdi"), "selic": serie_float("selic"), "ipca": serie_float("ipca")} if em_real else {}
     referencia = series["cdi"] if em_real else serie_float("referencia")
     if em_real and not referencia:
         raise SystemExit("mercado: cache do CDI vazio (rodar `atualizar` com internet)")
     diaria: list[dict[str, str]] = []
     resumo: list[dict[str, str]] = []
     carteira: dict[date, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    por_ativo: list[list[dict]] = []
 
     for a in ativos:
         ms = [m for m in movs if m["ativo_id"] == a["id"]]
@@ -498,6 +553,16 @@ def calcular(hoje: date | None = None) -> tuple[list[dict[str, str]], list[dict[
             c = carteira[l["data"]]
             for k in ("aporte", "resgate", "base", "saldo", "rendimento"):
                 c[k] += l[k]
+        por_ativo.append(linhas)
+
+    for linhas in por_ativo:  # dia que só outro ativo tem (depósito num feriado): este continua com o último saldo
+        dele, saldo = {l["data"]: l["saldo"] for l in linhas}, 0.0
+        for d in sorted(carteira):
+            if d in dele:
+                saldo = dele[d]
+            else:
+                carteira[d]["base"] += saldo
+                carteira[d]["saldo"] += saldo
 
     for d in sorted(carteira):
         c = carteira[d]
@@ -566,13 +631,16 @@ def atualizar(hoje: date) -> int:
     if ARQ.moeda == "BRL":
         for nome in SGS:
             if nome != "ipca" or ARQ.pais == "BR":
-                _contar(nome, baixar_sgs(nome, inicio, hoje, sessao))
+                _tentar(nome, lambda: _contar(nome, baixar_sgs(nome, inicio, hoje, sessao)))
     else:
         referencia = _atualizar_fora(inicio, hoje, sessao)
     if ARQ.pais != "BR":
         _tentar("inflação", lambda: baixar_inflacao(inicio, hoje, sessao))
 
-    diaria, resumo = calcular(hoje)
+    try:
+        diaria, resumo = calcular(hoje)
+    except ValueError as e:  # contrato que o programa não sabe ler
+        raise SystemExit(f"mercado: rentabilidade não recalculada. {e}") from None
     _gravar(MERCADO / "rentabilidade_diaria.csv", COLUNAS_DIARIA, diaria)
     _gravar(MERCADO / "rentabilidade_resumo.csv", COLUNAS_RESUMO, resumo)
     print()

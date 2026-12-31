@@ -1,12 +1,14 @@
 # Privacidade
 
-Vale para o plugin EconoWise. Atualizado em 28/12/2026.
+Vale para o plugin EconoWise. Atualizado em 31/12/2026.
 
 **Quem mantém o EconoWise não recebe nenhum dado seu.** Não há servidor, conta, anúncio nem medição de uso.
 
 ## O que fica no seu computador
 
 Os originais do banco, os lançamentos, os cadastros e as sugestões ficam na sua pasta de dados (`~/EconoWise`, se você não escolheu outra). O dashboard roda no seu computador e só lê essa pasta. O EconoWise não criptografa os arquivos: proteja o computador e o backup.
+
+O navegador guarda, também só no seu computador, o que você escolhe na tela: as respostas dos itens a revisar (com o nome da loja ou da pessoa), as da saúde financeira e os valores que você digitar nas configurações da reserva e da independência.
 
 ## O que sai dele
 
@@ -28,7 +30,7 @@ Extratos trazem nomes de quem pagou ou recebeu. Use só arquivos seus ou de quem
 
 ## Apagar
 
-Remover o plugin não apaga seus dados. Para isso, apague a pasta de dados. O que já foi enviado na conversa segue as regras da sua conta da Anthropic.
+Remover o plugin não apaga seus dados. Para isso, apague a pasta de dados e, no navegador, os dados do site `localhost`. O que já foi enviado na conversa segue as regras da sua conta da Anthropic.
 
 ## Dúvidas
 

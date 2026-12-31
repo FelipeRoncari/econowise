@@ -24,8 +24,8 @@ A lista do Brasil está em `modelos/cadastros/`. `modelos/paises.json` diz o que
 | Estados Unidos | Social Security, CD, Treasuries, 401(k), IRA, HSA, 529 | FDIC ou NCUA | SSN e ITIN |
 | Outro | Itens neutros: imposto do imóvel, depósito a prazo, título público, plano de previdência | | Nenhum: o documento aparece |
 
-- **O que falta é perguntado** ao configurar (`itens_do_pais`) e ao classificar, quando nenhum item serve (`nova_subcategoria`). `taxonomia.py` cria e tira.
-- **Imposto vai em palavras, sem alíquota.** Porcentagem e limite mudam todo ano, e o número velho seria pior que nenhum. No Brasil as alíquotas aparecem.
+- **O que falta é perguntado** ao configurar (`itens_do_pais`) e ao classificar, quando nenhum item serve (`nova_subcategoria`). `taxonomia.py` cria, muda e tira.
+- **Imposto vai em palavras, sem alíquota.** Porcentagem e limite mudam todo ano, e o número velho seria pior que nenhum. No Brasil as alíquotas aparecem, com a data de quando valem; o cálculo do imposto no resgate também é só daqui. Conferido em 30/12/2026: a [Lei 15.588/2026](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/L15588.htm) cobra 5% de LCI, LCA, LIG, CRI e CRA emitidas a partir de 01/01/2027.
 - O documento só é escondido quando tem o dígito verificador certo ou o formato próprio dele. Conta e telefone ficam como estão.
 - As descrições de imposto são um resumo, não orientação fiscal. Revisar uma vez por ano.
 
@@ -51,7 +51,7 @@ Em real, o rendimento conta os dias úteis. Nas outras moedas, todos os dias; fi
 | Reino Unido | CPI | Office for National Statistics, `D7BT` |
 | Outro | Nenhum | |
 
-É só guardada em `mercado/`: nenhuma página usa a inflação ainda.
+Aparece em Investimentos: na linha de comparação da rentabilidade e no ganho acima da inflação. Sem índice, as duas somem.
 
 Nenhuma fonte pede cadastro, e nada da pessoa é enviado. Uma fonte fora do ar não para as outras.
 

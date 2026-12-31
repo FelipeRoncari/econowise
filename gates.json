@@ -6,6 +6,7 @@
     {"id": "mercado", "nome": "Atualizar mercado", "proxima": "fechar"},
     {"id": "fechar", "nome": "Conferir o mês", "proxima": "insights"},
     {"id": "insights", "nome": "Sugestões da IA", "proxima": "fim"},
+    {"id": "cadastrar", "nome": "Cadastrar e mudar", "inicio": true, "proxima": "fim"},
     {"id": "sempre", "nome": "A qualquer momento", "inicio": true, "proxima": "fim"}
   ],
   "gates": [
@@ -119,7 +120,7 @@
     {
       "id": "cartoes", "fase": "configurar", "trava": "conversa", "varias": true,
       "pergunta": "De quais bancos são os cartões de crédito que você usa?",
-      "ajuste": "Pôr nas opções os bancos que a pessoa acabou de citar. Não perguntar dia de fechamento nem de vencimento: nenhuma conta usa",
+      "ajuste": "Pôr nas opções os bancos que a pessoa acabou de citar",
       "bloqueia": "Cadastrar os cartões",
       "opcoes": [
         {"resposta": "Nubank", "acao": "Cadastra o cartão", "destino": "seguir"},
@@ -127,6 +128,18 @@
         {"resposta": "Não uso cartão", "acao": "Segue sem cartão", "destino": "seguir"}
       ],
       "texto": {"pedir": "todos os bancos dos seus cartões, inclusive os da lista; ex.: Nubank e Inter", "acao": "Cadastra um cartão para cada um", "destino": "seguir"}
+    },
+    {
+      "id": "dados_do_cartao", "fase": "configurar", "trava": "conversa",
+      "quando": "A pessoa usa cartão de crédito",
+      "pergunta": "Em que dia a fatura de cada cartão fecha, em que dia vence e qual é o limite?",
+      "ajuste": "Dizer para que serve: avisar o que vence, mostrar em que fatura uma compra cai e quanto do limite está em uso",
+      "bloqueia": "Mostrar o uso do limite e as datas certas da fatura",
+      "opcoes": [
+        {"resposta": "Não sei agora", "acao": "Cadastra só o cartão; o dashboard estima as datas e não mostra o uso do limite", "destino": "seguir"},
+        {"resposta": "Vou olhar no app do banco", "acao": "Espera e pergunta de novo", "destino": "dados_do_cartao"}
+      ],
+      "texto": {"pedir": "os três dados de cada cartão; ex.: Nubank fecha dia 3, vence dia 10, limite 5.000,00", "acao": "Cadastra com cadastrar.py", "destino": "seguir"}
     },
     {
       "id": "renda", "fase": "configurar", "trava": "conversa", "varias": true,
@@ -387,6 +400,63 @@
         {"resposta": "Não dá para mudar", "acao": "Assunto perde peso", "destino": "fim"},
         {"resposta": "O número está errado", "acao": "Investiga o cálculo e os lançamentos", "destino": "fim"}
       ]
+    },
+
+    {
+      "id": "dados_do_cadastro", "fase": "cadastrar", "trava": "programa", "aberta": true,
+      "quando": "Falta um dado que o cadastro exige",
+      "pergunta": "Para cadastrar, ainda preciso destes dados. Quais são?",
+      "ajuste": "Pedir só o que a pessoa não disse e cadastrar.py campos marca com *, com um exemplo de cada. Saldo de dívida: pedir o valor para quitar hoje, que o app do banco mostra",
+      "dados": ["cada campo obrigatório que faltou, com o nome que ele tem na tela"],
+      "bloqueia": "cadastrar.py --aplicar"
+    },
+    {
+      "id": "conferir_cadastro", "fase": "cadastrar", "trava": "conversa",
+      "quando": "O programa avisou algo, ou um dado não veio da pessoa",
+      "pergunta": "Vou gravar assim. Está certo?",
+      "ajuste": "Mostrar o que o programa avisou e, depois, como o item vai ficar. Dado calculado ou estimado: dizer qual é",
+      "bloqueia": "cadastrar.py --aplicar",
+      "opcoes": [
+        {"resposta": "Está certo", "acao": "Grava com cadastrar.py --aplicar", "destino": "seguir"},
+        {"resposta": "Não grave", "acao": "Nada muda", "destino": "fim"}
+      ],
+      "texto": {"pedir": "o que corrigir; ex.: o saldo é 4.200,00", "acao": "Corrige e mostra de novo", "destino": "conferir_cadastro"}
+    },
+    {
+      "id": "mudar_item", "fase": "cadastrar", "trava": "conversa",
+      "quando": "A pessoa quer mudar ou excluir um item",
+      "pergunta": "Isto muda também o que já está gravado com este item. Faço?",
+      "ajuste": "Dizer como era, como fica e em quantos lançamentos, regras e orçamentos o item aparece. Subcategoria em uso não sai: propor com qual outra ela se junta",
+      "bloqueia": "taxonomia.py mudar --aplicar, taxonomia.py tirar e cadastrar.py tirar --aplicar",
+      "opcoes": [
+        {"resposta": "Pode mudar", "acao": "Grava, nos cadastros e nos lançamentos", "destino": "seguir"},
+        {"resposta": "Juntar com outra", "acao": "Pergunta com qual e pede a sua autorização", "destino": "juntar_item"},
+        {"resposta": "Deixar como está", "acao": "Nada muda", "destino": "fim"}
+      ],
+      "texto": {"pedir": "outro nome", "acao": "Mostra como fica e pergunta de novo", "destino": "mudar_item"}
+    },
+    {
+      "id": "juntar_item", "fase": "cadastrar", "trava": "hook",
+      "quando": "Duas subcategorias vão virar uma",
+      "pergunta": "Isto junta duas subcategorias, e depois não dá para saber o que era de cada uma. Autoriza?",
+      "ajuste": "Antes, rodar sem --aplicar e dizer quantos lançamentos, regras e orçamentos passam de uma para a outra",
+      "bloqueia": "taxonomia.py mudar --juntar-em --aplicar",
+      "opcoes": [
+        {"resposta": "Não autorizo", "recomendada": true, "acao": "Nada muda", "destino": "fim"},
+        {"resposta": "Autorizo", "acao": "Passa tudo para a outra e tira a primeira", "destino": "seguir"}
+      ]
+    },
+    {
+      "id": "tirar_regra", "fase": "cadastrar", "trava": "conversa",
+      "quando": "A pessoa quer tirar uma regra",
+      "pergunta": "O que esta regra já classificou fica como está, ou volta para você confirmar?",
+      "ajuste": "Dizer quantos lançamentos ela classificou",
+      "bloqueia": "regra.py --tirar --aplicar",
+      "opcoes": [
+        {"resposta": "Fica como está", "recomendada": true, "acao": "Tira a regra; só os próximos lançamentos deixam de ser classificados por ela", "destino": "seguir"},
+        {"resposta": "Volta para confirmar", "acao": "Tira com --soltar e reimporta: os lançamentos passam pelas outras regras ou voltam para a lista", "destino": "seguir"}
+      ],
+      "texto": {"pedir": "a subcategoria certa, se a regra estava errada", "acao": "Tira a regra com --soltar, cria a certa e reimporta", "destino": "seguir"}
     },
 
     {

@@ -43,6 +43,55 @@ def test_aporte_no_meio_nao_muda_a_rentabilidade(pastas):
     assert carteira[-1]["saldo"] == r["saldo"]
 
 
+def test_total_da_carteira_no_dia_que_so_um_ativo_tem(pastas):
+    cad, _, _ = pastas
+    ativo = ",CDB,Renda Fixa,CDB pós-fixado,,X,CDI,100% CDI,,Reserva,Diária,,sim\n"
+    (cad / "ativos.csv").write_text(ATIVOS + "a1" + ativo + "a2" + ativo, encoding="utf-8")
+    (cad / "movimentos_carteira.csv").write_text(
+        MOVS + _mov(1, DIAS[0], "aplicacao", "1000") + _mov(2, date(2026, 3, 7), "aplicacao", "500", "a2"), encoding="utf-8"
+    )
+    diaria, _ = mercado.calcular()
+    saldo = {(l["ativo_id"], l["data"]): float(l["saldo"]) for l in diaria}
+    assert ("a1", "2026-03-07") not in saldo  # sábado: só o a2 tem linha
+    assert saldo["carteira", "2026-03-07"] == pytest.approx(saldo["a1", "2026-03-06"] + 500, abs=0.01)
+    assert saldo["carteira", "2026-03-09"] == pytest.approx(saldo["a1", "2026-03-09"] + saldo["a2", "2026-03-09"], abs=0.02)
+
+
+def _contrato(indexador, taxa):
+    return dict(id="a1", indexador=indexador, taxa_contrato=taxa)
+
+
+def test_ipca_mais_taxa_rende_a_inflacao_do_mes_e_a_parte_fixa():
+    uteis = [date(2026, 1, 1) + timedelta(days=i) for i in range(120) if (date(2026, 1, 1) + timedelta(days=i)).weekday() < 5]
+    series = {"cdi": {d: 0.05 for d in uteis}, "selic": {}, "ipca": {date(2026, 1, 1): 0.40, date(2026, 2, 1): 0.60}}
+    so_inflacao = mercado.taxa_diaria(_contrato("IPCA", "IPCA + 0%"), series)
+    fevereiro = [d for d in uteis if d.month == 2]
+    assert mercado._acumulada([so_inflacao(d) for d in fevereiro]) == pytest.approx(0.006)
+    assert mercado._acumulada([so_inflacao(d) for d in uteis if d.month == 3]) == pytest.approx(0.006)  # março não saiu: repete fevereiro
+    com_taxa = mercado.taxa_diaria(_contrato("IPCA", "IPCA + 6,5%"), series)
+    esperado = 1.006 * 1.065 ** (len(fevereiro) / 252) - 1
+    assert mercado._acumulada([com_taxa(d) for d in fevereiro]) == pytest.approx(esperado)
+    assert com_taxa(date(2026, 2, 7)) == 0  # sábado
+
+
+@pytest.mark.parametrize("indexador, taxa, esperado", [
+    ("CDI", "110% do CDI", 0.00055), ("CDI", "", 0.0005), ("Selic", "100% Selic", 0.0004), ("CDI", "CDI + 2%", 1.0005 * 1.02 ** (1 / 252) - 1),
+    ("CDI", "100% CDI + 2%", 1.0005 * 1.02 ** (1 / 252) - 1), ("Prefixado", "12,5% a.a.", 1.125 ** (1 / 252) - 1)])
+def test_taxa_do_contrato_em_real(indexador, taxa, esperado):
+    dia = date(2026, 3, 2)
+    series = {"cdi": {dia: 0.05}, "selic": {dia: 0.04}, "ipca": {}}
+    assert mercado.taxa_diaria(_contrato(indexador, taxa), series)(dia) == pytest.approx(esperado)
+
+
+@pytest.mark.parametrize("indexador, taxa, erro", [("IPCA", "IPCA + 6%", "ainda não foi baixado"), ("IPCA", "", "não sei calcular"), ("Prefixado", "", "não sei calcular"),
+                                                   ("Ações", "100%", "não sei calcular"), ("CDI", "o que o banco pagar", "não sei calcular"), ("CDI", "110", "não sei calcular"),
+                                                   ("CDI", "IPCA + 6%", "não sei calcular"), ("Prefixado", "1% a.m.", "não sei calcular"),
+                                                   ("CDI", "100% CDI por 90 dias, depois 110%", "não sei calcular"), ("CDI", "100% 110%", "não sei calcular")])
+def test_taxa_em_real_que_nao_da_para_calcular_para(indexador, taxa, erro):
+    with pytest.raises(ValueError, match=erro):
+        mercado.taxa_diaria(_contrato(indexador, taxa), {"cdi": {}, "selic": {}, "ipca": {}})
+
+
 def test_encerrado_calibra_pelo_resgate_real(pastas):
     cad, _, _ = pastas
     n = 9  # rende do dia 0 ao 8; o resgate do dia 9 leva tudo
@@ -79,6 +128,19 @@ def test_sincroniza_rdb_do_extrato(pastas):
     (lan / "2026-04_nubank_extrato.csv").write_text(cab + _lanc("l3", "2026-04-01", "Aplicação RDB", "-50.00"), encoding="utf-8")
     novos, avisos = mercado.sincronizar_movimentos()
     assert novos == 0 and len(avisos) == 1 and "qual caixinha" in avisos[0]
+
+
+def test_aplicacao_cadastrada_antes_do_extrato_nao_conta_duas_vezes(pastas):
+    cad, lan, _ = pastas
+    (cad / "ativos.csv").write_text(ATIVOS + "cx,Caixinhas,Renda Fixa,RDB,,Nubank,CDI,100% CDI,,Reserva,Diária,,sim\n", encoding="utf-8")
+    (cad / "movimentos_carteira.csv").write_text(MOVS + _mov(1, date(2026, 3, 3), "aplicacao", "100.00", "cx"), encoding="utf-8")
+    (lan / "2026-03_nubank_extrato.csv").write_text(
+        ",".join(COLUNAS) + "\n" + _lanc("l1", "2026-03-02", "Aplicação RDB", "-100.00") + _lanc("l2", "2026-03-04", "Aplicação RDB", "-100.00"), encoding="utf-8"
+    )
+    assert mercado.sincronizar_movimentos() == (1, [])  # a primeira é a que a pessoa cadastrou; a segunda é nova
+    movs = mercado._ler(cad / "movimentos_carteira.csv")
+    assert [(m["id"] == "m1", m["data"], m["lancamento_id"]) for m in movs] == [(True, "2026-03-02", "l1"), (False, "2026-03-04", "l2")]
+    assert mercado.sincronizar_movimentos() == (0, [])
 
 
 class _Resp:

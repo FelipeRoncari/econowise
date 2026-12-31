@@ -5,14 +5,16 @@
  * A chave de cada texto é a própria frase em português do Brasil; as traduções ficam em idiomas/<idioma>.json, seção `tela`.
  */
 export type ConfigTela = {
+  pessoa?: string // nome em perfil.csv; vazio se não informado
   idioma: string // da tela
   arquivos: string // idioma dos arquivos
   moeda: string // ISO 4217
+  pais: string // ISO 3166-1; vazio se não informado
   nomes: Record<string, string> // categorias, segmentos... do português de dentro para o idioma da tela
   tela: Record<string, string>
 }
 
-let config: ConfigTela = { idioma: 'pt-BR', arquivos: 'pt-BR', moeda: 'BRL', nomes: {}, tela: {} }
+let config: ConfigTela = { idioma: 'pt-BR', arquivos: 'pt-BR', moeda: 'BRL', pais: 'BR', nomes: {}, tela: {} }
 let traduzidos = new Set<string>()
 
 export function configurar(nova: ConfigTela) {
@@ -26,8 +28,11 @@ export async function carregarIdioma() {
   if (resp?.ok) configurar(await resp.json())
 }
 
+export const pessoa = () => config.pessoa ?? ''
 export const idiomaDaTela = () => config.idioma
 export const moeda = () => config.moeda
+/** Regra brasileira (IR, IOF, FGC, CDC) só aparece e só entra em conta quando a pessoa é do Brasil. */
+export const noBrasil = () => config.pais === 'BR'
 
 type Campos = Record<string, string | number>
 const preencher = (texto: string, campos: Campos) => texto.replace(/\{(\w+)\}/g, (m, c: string) => (c in campos ? String(campos[c]) : m))

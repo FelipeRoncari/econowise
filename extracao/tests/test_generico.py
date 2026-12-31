@@ -113,3 +113,39 @@ def test_adicionar_e_importar_ponta_a_ponta(tmp_path, monkeypatch, capsys):
     assert adicionar.main([*args, "--aplicar"]) == 0
     (t,) = importar.importar()
     assert (t.arquivo, t.n, t.liquido, t.saldo_ofx) == ("2026-01_itau_extrato.csv", 2, D("49.75"), D("49.75"))
+
+
+def _fatura(tmp_path, mes, *linhas):
+    p = tmp_path / f"{mes}.csv"
+    p.write_text("\n".join(["Data da compra;Descrição;Parcela;Valor (R$)", *linhas]) + "\n", encoding="utf-8")
+    return [(f"{l.data:%d/%m/%y}", l.descricao, l.parcela) for l in _ler_fatura(p, mes)]
+
+
+def _ler_fatura(p, mes):
+    return g.ler(p, p.name, "Banco Y", "y-cartao", "fatura", mes)
+
+
+def test_parcela_fica_no_mes_da_fatura_dela(tmp_path):
+    # banco que repete o dia da compra em toda fatura: sem isso, a 2ª e a 3ª teriam a data, o texto e o id da 1ª, e sumiriam como duplicadas
+    from dedupe import sem_duplicados
+
+    vistos = {}
+    for n, mes in enumerate(("2026-05", "2026-06", "2026-07"), 1):
+        p = tmp_path / "f.csv"
+        p.write_text(f"Data da compra;Descrição;Parcela;Valor (R$)\n12/04/2026;LOJA A;{n}/3;100,00\n20/0{n + 3}/2026;MERCADO;Única;5{n},00\n", encoding="utf-8")
+        novos, dups = sem_duplicados(_ler_fatura(p, mes), set(vistos))
+        assert not dups
+        vistos |= {l.id: l for l in novos}
+    assert [(l.data, l.parcela) for l in vistos.values() if l.descricao == "LOJA A"] == [(date(2026, 4, 12), "1/3"), (date(2026, 5, 12), "2/3"), (date(2026, 6, 12), "3/3")]
+
+
+def test_parcela_com_a_data_do_proprio_mes_nao_anda(tmp_path):
+    linhas = ("05/07/2026;LOJA A;4/10;100,00", "05/07/2026;LOJA B;2/6;50,00", "06/07/2026;MERCADO;;51,00", "18/07/2026;PADARIA;;9,00", "31/07/2026;MERCADO;;70,00")
+    assert [d for d, *_ in _fatura(tmp_path, "2026-08", *linhas)] == ["05/07/26", "05/07/26", "06/07/26", "18/07/26", "31/07/26"]
+
+
+def test_parcela_com_a_data_sem_ano_e_antecipada(tmp_path):
+    linhas = ("12/11;LOJA A 04/10;;100,00", "31/08;LOJA B 06/08;;50,00", "25/09;LOJA C 17/24;;30,00", "20/12;LOJA D 09/10;;80,00", "10/02;MERCADO;;51,00", "26/02;PADARIA;;9,00")
+    # 31/08 + 5 meses = 31/01; a compra de 17 meses antes parece deste ano, e a 9ª de dezembro foi antecipada: as duas ficam no fim desta fatura
+    assert _fatura(tmp_path, "2026-03", *linhas) == [
+        ("12/02/26", "LOJA A", "4/10"), ("31/01/26", "LOJA B", "6/8"), ("26/02/26", "LOJA C", "17/24"), ("26/02/26", "LOJA D", "9/10"), ("10/02/26", "MERCADO", ""), ("26/02/26", "PADARIA", "")]

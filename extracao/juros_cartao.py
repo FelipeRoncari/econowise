@@ -20,7 +20,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from classificar import carregar_subcategorias, preencher
-from normalizar import ARQ, LANCAMENTOS, Lancamento, gravar_csv, lancamentos_de, ler_csv, nome_arquivo, sem_acentos
+from normalizar import ARQ, LANCAMENTOS, Lancamento, gravar_csv, lancamentos_de, ler_csv, nome_arquivo, numerar_ocorrencias, sem_acentos
 
 SUBS_FINANCIAMENTO = {"Parcelamento da fatura", "Renegociação ou portabilidade"}
 CHAVE = re.compile(r"\((\d{1,2}/[A-Za-zçÇ]+)\)")
@@ -86,5 +86,7 @@ def gerar() -> tuple[int, Decimal]:
                 x.parcela = ""
             mes = p["arquivo_origem"].split("/")[-1][:7]
             por_mes.setdefault(mes, []).extend([desp, contra])
+    for ls in por_mes.values():
+        numerar_ocorrencias(ls)  # duas parcelas iguais na mesma fatura, na antecipação
     n = sum(gravar_csv(LANCAMENTOS / nome_arquivo(m, ARQ.texto("Cartão Nubank"), "ajuste"), ls) for m, ls in sorted(por_mes.items()))
     return n, total

@@ -1,5 +1,5 @@
 import { lerCsv } from '@/lib/csv'
-import { moeda, nome } from '@/lib/idioma'
+import { moeda, noBrasil, nome, pessoa } from '@/lib/idioma'
 
 export type TipoLancamento = 'receita' | 'despesa' | 'movimentacao' | 'investimento'
 
@@ -28,9 +28,27 @@ type Linha = Record<string, string>
 export type Categoria = { tipo: string; categoria: string; cor: string; bloqueada: string; descricao: string }
 export type Subcategoria = Linha & { tipo: string; categoria: string; subcategoria: string; segmento: string; periodicidade: string; custo_essencial: string }
 export type Conta = { id: string; instituicao: string; apelido: string; saldo_inicial: string; data_saldo_inicial: string; ativa: string }
-export type Cartao = { id: string; instituicao: string; apelido: string; ativo: string }
-export type Divida = Linha & { id: string; nome: string; saldo_devedor: string; data_saldo: string; status: string; parcela_valor: string }
-export type Ativo = Linha & { id: string; nome: string; classe: string; tipo: string; ativo: string; finalidade: string }
+export type Cartao = { id: string; instituicao: string; apelido: string; ativo: string; dia_fechamento: string; dia_vencimento: string; limite: string }
+export type Divida = Record<
+  | 'id' | 'nome' | 'credor' | 'categoria' | 'subcategoria' | 'valor_contratado' | 'saldo_devedor' | 'data_saldo' | 'taxa_mensal' | 'parcela_valor'
+  | 'parcelas_total' | 'parcelas_pagas' | 'dia_vencimento' | 'inicio' | 'fim' | 'status',
+  string
+> & { cet_anual?: string } // coluna opcional
+export type Ativo = Record<
+  'id' | 'nome' | 'classe' | 'tipo' | 'instituicao' | 'indexador' | 'taxa_contrato' | 'vencimento' | 'finalidade' | 'liquidez' | 'data_inicio' | 'ativo',
+  string
+>
+export type Meta = Record<'id' | 'nome' | 'tipo' | 'valor_alvo' | 'valor_atual' | 'data_alvo' | 'aporte_mensal' | 'ativo_vinculado' | 'prioridade' | 'status', string> & {
+  // colunas opcionais: o motivo da meta e o dia em que ela virou realidade
+  observacao?: string
+  realizada_em?: string
+}
+export type Classe = { classe: string; cor: string; bloqueada: string; descricao: string; alocacao_alvo?: string }
+export type TipoInvestimento = Record<'classe' | 'tipo' | 'indexador' | 'liquidez_tipica' | 'risco' | 'pode_compor_reserva' | 'tributacao' | 'garantia' | 'bloqueado' | 'descricao', string>
+export type Movimentacao = Record<'grupo' | 'movimentacao' | 'tratamento' | 'efeito' | 'bloqueada' | 'descricao_grupo', string>
+export type Regra = Record<'contem' | 'valor' | 'tipo' | 'categoria' | 'subcategoria' | 'prioridade' | 'criada_em' | 'observacao', string>
+/** Aplicação ou resgate de um ativo, com o valor sempre positivo. */
+export type MovimentoCarteira = { data: string; ativo: string; entrada: boolean; valor: number }
 export type Orcamento = { tipo: string; categoria: string; subcategoria: string; valor_mensal: string; vigencia_inicio: string }
 
 /** Categoria e subcategoria com o nome da tela. Segmento, periodicidade, classe e códigos ficam em português: o código os compara. */
@@ -72,41 +90,64 @@ export type Dados = {
   dividas: Divida[]
   ativos: Ativo[]
   orcamento: Orcamento[]
+  metas: Meta[]
+  classes: Classe[]
+  tipos: TipoInvestimento[]
+  movimentacoes: Movimentacao[]
+  regras: Regra[]
+  movimentos: MovimentoCarteira[]
   sugestoes: Sugestao[]
   carteira: DiaCarteira[] // ativo_id = 'carteira' e por ativo
   /** Taxa com que a carteira é comparada: CDI em real; nas outras moedas, a de referencia.csv. */
   referencia: { nome: string; taxas: Map<string, number> } // data ISO -> taxa do dia (fração)
+  inflacao: { nome: string; mensal: Map<string, number> } // AAAA-MM -> variação do mês (fração)
   ultimaData: string // último dia com extrato
 }
 
-async function lerOpcional<T extends Linha>(url: string): Promise<T[]> {
-  try {
-    return await lerCsv<T>(url)
-  } catch {
-    return []
-  }
+/** Operações que põem dinheiro no ativo (extracao/mercado.py); as outras tiram. */
+const ENTRADAS = new Set(['aplicacao', 'aporte', 'compra'])
+
+/** O IPCA vem como variação do mês em %; nos outros países, como número-índice, e a variação sai de um mês contra o anterior. */
+function inflacaoMensal(linhas: Linha[]): Dados['inflacao'] {
+  if (!linhas.length) return { nome: '', mensal: new Map() }
+  if (!linhas[0].nome) return { nome: 'IPCA', mensal: new Map(linhas.map((l) => [l.data.slice(0, 7), Number(l.valor) / 100])) }
+  return { nome: linhas[0].nome, mensal: new Map(linhas.slice(1).map((l, i) => [l.data.slice(0, 7), Number(l.valor) / Number(linhas[i].valor) - 1])) }
+}
+
+async function listar(pasta: string): Promise<string[]> {
+  const resp = await fetch(`/dados/${pasta}/`)
+  if (!resp.ok) throw new Error(resp.status === 500 ? await resp.text() : `${resp.status} ao listar dados/${pasta}/`)
+  return ((await resp.json()) as string[]).filter((n) => n.endsWith('.csv'))
 }
 
 export async function carregarDados(): Promise<Dados> {
-  const resp = await fetch('/dados/lancamentos/')
-  if (!resp.ok) throw new Error(resp.status === 500 ? await resp.text() : `${resp.status} ao listar dados/lancamentos/`)
   const emReal = moeda() === 'BRL'
-  const nomes: string[] = (await resp.json()).filter((n: string) => n.endsWith('.csv'))
+  const [nomes, ...outras] = await Promise.all(['lancamentos', 'cadastros', 'mercado', 'sugestoes'].map(listar))
+  const existe = new Set(['cadastros', 'mercado', 'sugestoes'].flatMap((p, i) => outras[i].map((n) => `${p}/${n}`)))
+  /** Arquivo que a pessoa pode ainda não ter: sem ele, lista vazia. */
+  const opcional = async <T extends object>(caminho: string) => (existe.has(caminho) ? ((await lerCsv(`/dados/${caminho}`)) as T[]) : [])
 
-  const [porArquivo, categorias, subcategorias, contas, cartoes, dividas, ativos, orcamento, sugestoes, diaria, referencia, perfil] = await Promise.all([
-    Promise.all(nomes.map((n) => lerCsv<Linha>(`/dados/lancamentos/${n}`).then((ls) => [n, ls] as const))),
-    lerCsv<Categoria>('/dados/cadastros/categorias.csv'),
-    lerCsv<Subcategoria>('/dados/cadastros/subcategorias.csv'),
-    lerOpcional<Conta>('/dados/cadastros/contas.csv'),
-    lerOpcional<Cartao>('/dados/cadastros/cartoes.csv'),
-    lerOpcional<Divida>('/dados/cadastros/dividas.csv'),
-    lerOpcional<Ativo>('/dados/cadastros/ativos.csv'),
-    lerOpcional<Orcamento>('/dados/cadastros/orcamento.csv'),
-    lerOpcional<Linha>('/dados/sugestoes/sugestoes.csv'),
-    lerOpcional<Linha>('/dados/mercado/rentabilidade_diaria.csv'),
-    lerOpcional<Linha>(emReal ? '/dados/mercado/cdi.csv' : '/dados/mercado/referencia.csv'),
-    lerOpcional<Linha>('/dados/perfil.csv'),
-  ])
+  const [porArquivo, categorias, subcategorias, contas, cartoes, dividas, ativos, orcamento, sugestoes, diaria, referencia, metas, classes, tipos, movimentacoes, regras, movimentos, inflacao] =
+    await Promise.all([
+      Promise.all(nomes.map((n) => lerCsv<Linha>(`/dados/lancamentos/${n}`).then((ls) => [n, ls] as const))),
+      lerCsv<Categoria>('/dados/cadastros/categorias.csv'),
+      lerCsv<Subcategoria>('/dados/cadastros/subcategorias.csv'),
+      opcional<Conta>('cadastros/contas.csv'),
+      opcional<Cartao>('cadastros/cartoes.csv'),
+      opcional<Divida>('cadastros/dividas.csv'),
+      opcional<Ativo>('cadastros/ativos.csv'),
+      opcional<Orcamento>('cadastros/orcamento.csv'),
+      opcional<Linha>('sugestoes/sugestoes.csv'),
+      opcional<Linha>('mercado/rentabilidade_diaria.csv'),
+      opcional<Linha>(emReal ? 'mercado/cdi.csv' : 'mercado/referencia.csv'),
+      opcional<Meta>('cadastros/metas.csv'),
+      opcional<Classe>('cadastros/classes_investimento.csv'),
+      opcional<TipoInvestimento>('cadastros/tipos_investimento.csv'),
+      opcional<Movimentacao>('cadastros/movimentacoes.csv'),
+      opcional<Regra>('cadastros/regras.csv'),
+      opcional<Linha>('cadastros/movimentos_carteira.csv'),
+      opcional<Linha>(noBrasil() ? 'mercado/ipca.csv' : 'mercado/inflacao.csv'),
+    ])
 
   const lancamentos: Lancamento[] = []
   for (const [arquivo, linhas] of porArquivo) {
@@ -143,12 +184,18 @@ export async function carregarDados(): Promise<Dados> {
     arquivos: nomes.filter((n) => !n.endsWith('_ajuste.csv')),
     categorias: comNomes(categorias),
     subcategorias: comNomes(subcategorias),
-    nome: perfil[0]?.nome ?? '',
+    nome: pessoa(),
     contas,
     cartoes,
-    dividas,
+    dividas: comNomes(dividas),
     ativos,
     orcamento: comNomes(orcamento),
+    metas,
+    classes,
+    tipos,
+    movimentacoes: movimentacoes.map((m) => ({ ...m, grupo: nome(m.grupo), movimentacao: nome(m.movimentacao) })),
+    regras: comNomes(regras),
+    movimentos: movimentos.map((m) => ({ data: m.data, ativo: m.ativo_id, entrada: ENTRADAS.has(m.operacao), valor: Number(m.valor) + (ENTRADAS.has(m.operacao) ? 1 : -1) * (Number(m.taxas) || 0) })),
     sugestoes: sugestoes.map((l) => ({
       mes: l.mes,
       chave: l.chave,
@@ -173,6 +220,7 @@ export async function carregarDados(): Promise<Dados> {
       nome: emReal && referencia.length ? 'CDI' : referencia[0]?.nome ?? '',
       taxas: new Map(referencia.map((l) => [l.data, Number(l.valor) / 100])),
     },
+    inflacao: inflacaoMensal(inflacao),
     ultimaData,
   }
 }

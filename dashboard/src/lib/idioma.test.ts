@@ -9,7 +9,7 @@ async function tela(idioma: string, moeda: string, arquivos = idioma) {
   vi.resetModules()
   const i = await import('./idioma')
   const { nomes, tela } = dicionario(idioma)
-  i.configurar({ idioma, arquivos, moeda, nomes, tela })
+  i.configurar({ idioma, arquivos, moeda, pais: moeda === 'BRL' ? 'BR' : '', nomes, tela })
   return { ...i, ...(await import('./formato')), ...(await import('./periodos')) }
 }
 const comum = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ')
