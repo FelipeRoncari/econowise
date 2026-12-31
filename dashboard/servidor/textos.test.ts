@@ -10,7 +10,7 @@ const SRC = fileURLToPath(new URL('../src', import.meta.url))
 const IDIOMAS_DIR = new URL('../../idiomas/', import.meta.url)
 const TRADUTORAS = new Set(['t', 'tn'])
 /** Não são frases: nomes próprios, classes de CSS e chaves de dentro. */
-const LIVRES = new Set(['EconoWise', 'CDI', 'BRL', 'pt-BR', 'font-semibold text-[#1f2937]', 'btn btn-p', 'thead tr:first-child > *', 'Sem classificação'])
+const LIVRES = new Set(['EconoWise', 'CDI', 'BRL', 'pt-BR', 'font-semibold text-[#1f2937]', 'btn btn-p', 'thead tr:first-child > :not(.vao)', 'Sem classificação'])
 const DE_DENTRO = /calc\/(fluxos|financas)\.ts$|lib\/(cores|idioma|csv)\.ts$|dados\/carregar\.ts$/
 /** Nomes em português que os dados têm por dentro: nos cálculos, só servem para comparar. */
 const NOMES = new Set(Object.keys((JSON.parse(readFileSync(new URL('en.json', IDIOMAS_DIR), 'utf-8')) as { nomes: Record<string, string> }).nomes))

@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Area, Bar, CartesianGrid, ComposedChart, LabelList, Line, Rectangle, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatarCompacto, formatarEixo, formatarInteiro, formatarPct } from '@/lib/formato'
 import { t } from '@/lib/idioma'
+import { janela } from '@/lib/janela'
 
 export type Serie = {
   chave: string
@@ -30,7 +31,7 @@ type Props = {
   series: Serie[]
   formato?: 'reais' | 'pct'
   altura?: number
-  larguraMin?: number // largura mínima por período (px); abaixo de 48, os rótulos aparecem de tantos em tantos períodos
+  larguraMin?: number // largura mínima por período (px); se o rótulo não couber nela, aparece de tantos em tantos períodos
   tooltip: (p: Ponto) => ReactNode
   rolagemChave?: string // muda -> rola até o fim (ou até `hoje`)
   referencias?: Referencia[] // linhas horizontais tracejadas (ex.: limite de 30%)
@@ -86,7 +87,8 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
   const ehBarra = (s: Serie) => s.tipo === 'barra' || s.tipo === 'faixa'
   const temBarra = series.some(ehBarra)
   const barrasLado = new Set(series.filter(ehBarra).map((s) => s.pilha ?? s.chave)).size
-  const minPorPonto = larguraMin ?? (temBarra ? (barrasLado > 1 ? barrasLado * 50 + 12 : 56) : 48)
+  const doRotulo = 6.4 * Math.max(0, ...dados.map((p) => p.rotulo.length)) + 8 // "26 Sem 42" pede mais espaço que "Jan/26"
+  const minPorPonto = larguraMin ?? Math.max(doRotulo, temBarra ? (barrasLado > 1 ? barrasLado * 50 + 12 : 56) : 48)
   const disponivel = Math.max(0, larguraWrap - COL_Y)
   const n = Math.max(1, dados.length)
   const rola = n * minPorPonto > disponivel
@@ -94,7 +96,12 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
   // com rolagem, a largura do período é tal que a borda cai entre dois deles: nenhum aparece cortado
   const banda = rola ? (disponivel - margem) / Math.max(1, Math.floor((disponivel - margem) / minPorPonto)) : (disponivel - 2 * margem) / n
   const largura = 2 * margem + banda * n
-  const passoRotulo = Math.max(1, Math.ceil(44 / Math.max(1, banda)))
+  const passoRotulo = Math.max(1, Math.ceil(doRotulo / Math.max(1, banda)))
+  // com rolagem, só o trecho [de, ate) vira desenho: o que se vê e uma folga
+  const [de, ate] = rola && banda > 0 ? janela(dados.length, disponivel / banda, Math.max(0, scrollX - margem) / banda, passoRotulo) : [0, dados.length]
+  const inicioX = banda * de
+  /** O recharts numera a partir do começo do trecho. */
+  const indice = (i: number | undefined) => (i === undefined ? -1 : de + i)
 
   // totais de pilha (para o domínio e o rótulo do total)
   const pilhas = [...new Set(series.filter((s) => s.pilha).map((s) => s.pilha!))]
@@ -146,7 +153,7 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
   /** Rótulo de faixa: em cima da barra ou, quando a série pede, embaixo (cascata que desce). */
   const rotuloFaixa = (s: Serie) =>
     function RotuloFaixa(pr: { x?: number | string; y?: number | string; width?: number | string; height?: number | string; value?: unknown; index?: number }) {
-      const linha = linhas[pr.index ?? -1]
+      const linha = linhas[indice(pr.index)]
       if (!linha) return null
       const abaixo = s.rotuloAbaixo?.(Number(pr.value), linha)
       return rotulo(s.corTexto ?? s.cor)({ ...pr, y: Number(pr.y) + (abaixo ? Math.abs(Number(pr.height)) + 19 : 0) })
@@ -185,14 +192,14 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
     if (s.eixo === 'dir' && passoRotulo === 1) return rotulo(cor, true)
     return function RotuloLinha(pr: { x?: number | string; y?: number | string; value?: unknown; index?: number }) {
       const v = Number(pr.value)
-      const i = pr.index ?? -1
+      const i = indice(pr.index)
       const linha = linhas[i]
       const txt = i % passoRotulo ? '' : fmtRotulo(v)
       if (!txt || !linha) return null
       const [px, py, metade] = [Number(pr.x), Number(pr.y), txt.length * 2.75]
       const quer = s.rotuloAbaixo ? s.rotuloAbaixo(v, linha) : (pelaForma(s, i) ?? (!!s.corPonto && v < 0))
       const lados = [quer, !quer].map((abaixo) => ({ abaixo, x: px + desvio(s, i, abaixo, metade) })).filter((l) => !l.abaixo || py + 12 < altura - EIXO_X) // embaixo, sem cair sobre os meses
-      const inteiro = (x: number) => px < scrollX || x - metade >= scrollX // na borda da rolagem, sem ficar cortado
+      const inteiro = (x: number) => inicioX + px < scrollX || inicioX + x - metade >= scrollX // na borda da rolagem, sem ficar cortado
       const { abaixo, x } = lados.find((l) => inteiro(l.x) && !naReferencia(py, l.abaixo)) ?? lados[0]
       return (
         <text x={x} y={py + (abaixo ? FOLGA + 8 : -FOLGA)} textAnchor="middle" fontSize={10.5} fontWeight={600} fill={s.corPonto?.(v) ?? cor} {...CONTORNO}>
@@ -205,7 +212,7 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
   /** Total da pilha, desenhado só no segmento mais alto que não é zero (o de cima pode estar vazio). */
   const rotuloPilha = (s: Serie, cor: string) =>
     function RotuloPilha(pr: { x?: number | string; y?: number | string; width?: number | string; value?: unknown; index?: number }) {
-      const linha = linhas[pr.index ?? -1]
+      const linha = linhas[indice(pr.index)]
       if (!linha) return null
       const naPilha = series.filter((x) => x.pilha === s.pilha)
       const topoNaoZero = [...naPilha].reverse().find((x) => Math.abs(Number(linha[x.chave]) || 0) > 0.005)
@@ -229,7 +236,8 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
   /** Barra com cor por valor, hachura, contorno ou linha de ligação. Sem nada disso, a barra padrão do recharts. */
   const forma = (s: Serie) =>
     function Forma(pr: { x?: number; y?: number; width?: number; height?: number; index?: number; fill?: string }) {
-      const linha = linhas[pr.index ?? -1]
+      const i = indice(pr.index)
+      const linha = linhas[i]
       if (!linha) return null
       const cor = s.corBarra?.(linha) ?? s.cor
       const [x, larg] = [Number(pr.x), Number(pr.width)]
@@ -244,7 +252,7 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
       return (
         <g>
           <Rectangle {...pr} {...estilo} />
-          {s.ligar && Number.isFinite(fim) && (s.ligar === 'proxima' || (pr.index ?? 0) < linhas.length - 1) && <line x1={x} x2={x + passo + larg} y1={y(fim)} y2={y(fim)} stroke="#94a3b8" strokeWidth={1} />}
+          {s.ligar && Number.isFinite(fim) && (s.ligar === 'proxima' || i < linhas.length - 1) && <line x1={x} x2={x + passo + larg} y1={y(fim)} y2={y(fim)} stroke="#94a3b8" strokeWidth={1} />}
         </g>
       )
     }
@@ -253,7 +261,7 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
   /** Ponto sozinho (sem vizinho na mesma série) não vira linha: sem a bolinha, ele não apareceria. */
   const pontoDe = (s: Serie) =>
     function PontoDaLinha(pr: { cx?: number; cy?: number; value?: unknown; index?: number }) {
-      const i = pr.index ?? -1
+      const i = indice(pr.index)
       const tem = (j: number) => linhas[j] !== undefined && linhas[j][s.chave] !== undefined
       if (pr.cx == null || pr.cy == null || !tem(i) || !(s.corPonto || (!tem(i - 1) && !tem(i + 1)))) return <g key={i} />
       return <circle key={i} cx={pr.cx} cy={pr.cy} r={3.5} fill={s.corPonto?.(Number(linhas[i][s.chave])) ?? s.cor} stroke="#fff" strokeWidth={1.5} />
@@ -273,113 +281,118 @@ export function Grafico({ dados, series, formato = 'reais', altura = 284, largur
       </div>
       <div ref={scrollRef} className="scroller" onScroll={(e) => setScrollX(e.currentTarget.scrollLeft)}>
         {disponivel > 2 * MARGEM_X && (
-          <ComposedChart
-            width={largura}
-            height={altura}
-            data={linhas}
-            margin={{ top: TOPO, right: margem, bottom: 0, left: margem }}
-            barGap={3}
-            barCategoryGap="14%"
-            onMouseMove={(st) => {
-              const i = st?.activeTooltipIndex
-              setAtivo(i === undefined || i === null ? null : Number(i))
-            }}
-            onMouseLeave={() => setAtivo(null)}
-            accessibilityLayer
-          >
-            <defs>
-              {series
-                .filter((s) => s.padrao === 'hachura')
-                .map((s) => (
-                  <pattern key={s.chave} id={`${idPadrao}-${s.chave}`} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <rect width={6} height={6} fill="#ffffff" />
-                    <rect width={3.4} height={6} fill={s.cor} />
-                  </pattern>
+          <div className="relative" style={{ width: largura, height: altura }}>
+            <div className="absolute top-0" style={{ left: inicioX }}>
+              <ComposedChart
+                key={de}
+                width={2 * margem + banda * (ate - de)}
+                height={altura}
+                data={linhas.slice(de, ate)}
+                margin={{ top: TOPO, right: margem, bottom: 0, left: margem }}
+                barGap={3}
+                barCategoryGap="14%"
+                onMouseMove={(st) => {
+                  const i = st?.activeTooltipIndex
+                  setAtivo(i === undefined || i === null ? null : de + Number(i))
+                }}
+                onMouseLeave={() => setAtivo(null)}
+                accessibilityLayer
+              >
+                <defs>
+                  {series
+                    .filter((s) => s.padrao === 'hachura')
+                    .map((s) => (
+                      <pattern key={s.chave} id={`${idPadrao}-${s.chave}`} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <rect width={6} height={6} fill="#ffffff" />
+                        <rect width={3.4} height={6} fill={s.cor} />
+                      </pattern>
+                    ))}
+                </defs>
+                <CartesianGrid vertical={false} stroke="#e2e8f0" horizontalPoints={ticks.map(y)} />
+                <XAxis
+                  dataKey="rotulo"
+                  scale="band"
+                  interval={passoRotulo - 1}
+                  height={EIXO_X}
+                  tickLine={{ stroke: '#e2e8f0' }}
+                  axisLine={{ stroke: '#e2e8f0' }}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                />
+                <YAxis hide domain={[yMin, yMax]} ticks={ticks} />
+                {series.some((s) => s.eixo === 'dir') && <YAxis yAxisId="dir" hide domain={[-maxDir * 3.2, maxDir * 1.05]} />}
+                {yMin < 0 && <ReferenceLine y={0} stroke="#94a3b8" />}
+                {referencias.map((r) => (
+                  <ReferenceLine key={r.nome} y={r.valor} stroke={r.cor ?? '#1f2937'} strokeDasharray="6 4" />
                 ))}
-            </defs>
-            <CartesianGrid vertical={false} stroke="#e2e8f0" horizontalPoints={ticks.map(y)} />
-            <XAxis
-              dataKey="rotulo"
-              scale="band"
-              interval={passoRotulo - 1}
-              height={EIXO_X}
-              tickLine={{ stroke: '#e2e8f0' }}
-              axisLine={{ stroke: '#e2e8f0' }}
-              tick={{ fontSize: 11, fill: '#64748b' }}
-            />
-            <YAxis hide domain={[yMin, yMax]} ticks={ticks} />
-            {series.some((s) => s.eixo === 'dir') && <YAxis yAxisId="dir" hide domain={[-maxDir * 3.2, maxDir * 1.05]} />}
-            {yMin < 0 && <ReferenceLine y={0} stroke="#94a3b8" />}
-            {referencias.map((r) => (
-              <ReferenceLine key={r.nome} y={r.valor} stroke={r.cor ?? '#1f2937'} strokeDasharray="6 4" />
-            ))}
-            {indiceHoje >= 0 && (
-              <ReferenceLine x={dados[indiceHoje].rotulo} stroke="#64748b" strokeDasharray="3 3" label={{ value: t('Hoje'), position: 'insideTopLeft', dy: -TOPO + 4, fontSize: 11, fill: '#4b5563' }} />
-            )}
-            <Tooltip content={() => null} cursor={temBarra ? { fill: '#eef1f6' } : { stroke: '#cbd5e1' }} isAnimationActive={false} />
-            {series.map((s) => {
-              const rotulos = s.rotulos ?? true
-              const texto = s.corTexto ?? s.cor
-              if (ehBarra(s)) {
-                const topo = s.pilha ? ultimaDaPilha.get(s.pilha) === s.chave : true
-                return (
-                  <Bar
-                    key={s.chave}
-                    dataKey={s.tipo === 'faixa' ? (p: Ponto) => [Number(p[`${s.chave}_de`]) || 0, Number(p[`${s.chave}_ate`]) || 0].sort((a, b) => a - b) : s.chave}
-                    name={s.nome}
-                    fill={s.cor}
-                    stackId={s.pilha}
-                    radius={s.pilha && !topo ? 0 : 4}
-                    maxBarSize={44}
-                    isAnimationActive={false}
-                    shape={temForma(s) ? forma(s) : undefined}
-                    onClick={onClickSerie ? () => onClickSerie(s.chave) : undefined}
-                    style={onClickSerie ? { cursor: 'pointer' } : undefined}
-                  >
-                    {rotulos && !s.pilha && <LabelList dataKey={s.chave} content={s.tipo === 'faixa' ? rotuloFaixa(s) : rotulo(texto)} />}
-                    {rotulos && s.pilha && (
-                      <LabelList dataKey={`__t_${s.pilha}`} content={rotuloPilha(s, corTotalPilha ?? texto)} />
-                    )}
-                  </Bar>
-                )
-              }
-              if (s.tipo === 'area')
-                return (
-                  <Area
-                    key={s.chave}
-                    dataKey={s.chave}
-                    name={s.nome}
-                    type="linear"
-                    stroke={s.cor}
-                    strokeWidth={2}
-                    fill={s.cor}
-                    fillOpacity={0.14}
-                    dot={pontoDe(s)}
-                    activeDot={{ r: 4, fill: s.cor, stroke: '#fff' }}
-                    isAnimationActive={false}
-                  >
-                    {rotulos && <LabelList dataKey={s.chave} content={rotuloLinha(s)} />}
-                  </Area>
-                )
-              return (
-                <Line
-                  key={s.chave}
-                  yAxisId={s.eixo === 'dir' ? 'dir' : 0}
-                  dataKey={s.chave}
-                  name={s.nome}
-                  type="linear"
-                  stroke={s.cor}
-                  strokeWidth={2}
-                  strokeDasharray={s.tracejada ? '5 4' : undefined}
-                  dot={pontoDe(s)}
-                  activeDot={{ r: 4, fill: s.cor, stroke: '#fff' }}
-                  isAnimationActive={false}
-                >
-                  {rotulos && <LabelList dataKey={s.chave} content={rotuloLinha(s)} />}
-                </Line>
-              )
-            })}
-          </ComposedChart>
+                {indiceHoje >= de && indiceHoje < ate && (
+                  <ReferenceLine x={dados[indiceHoje].rotulo} stroke="#64748b" strokeDasharray="3 3" label={{ value: t('Hoje'), position: 'insideTopLeft', dy: -TOPO + 4, fontSize: 11, fill: '#4b5563' }} />
+                )}
+                <Tooltip content={() => null} cursor={temBarra ? { fill: '#eef1f6' } : { stroke: '#cbd5e1' }} isAnimationActive={false} />
+                {series.map((s) => {
+                  const rotulos = s.rotulos ?? true
+                  const texto = s.corTexto ?? s.cor
+                  if (ehBarra(s)) {
+                    const topo = s.pilha ? ultimaDaPilha.get(s.pilha) === s.chave : true
+                    return (
+                      <Bar
+                        key={s.chave}
+                        dataKey={s.tipo === 'faixa' ? (p: Ponto) => [Number(p[`${s.chave}_de`]) || 0, Number(p[`${s.chave}_ate`]) || 0].sort((a, b) => a - b) : s.chave}
+                        name={s.nome}
+                        fill={s.cor}
+                        stackId={s.pilha}
+                        radius={s.pilha && !topo ? 0 : 4}
+                        maxBarSize={44}
+                        isAnimationActive={false}
+                        shape={temForma(s) ? forma(s) : undefined}
+                        onClick={onClickSerie ? () => onClickSerie(s.chave) : undefined}
+                        style={onClickSerie ? { cursor: 'pointer' } : undefined}
+                      >
+                        {rotulos && !s.pilha && <LabelList dataKey={s.chave} content={s.tipo === 'faixa' ? rotuloFaixa(s) : rotulo(texto)} />}
+                        {rotulos && s.pilha && (
+                          <LabelList dataKey={`__t_${s.pilha}`} content={rotuloPilha(s, corTotalPilha ?? texto)} />
+                        )}
+                      </Bar>
+                    )
+                  }
+                  if (s.tipo === 'area')
+                    return (
+                      <Area
+                        key={s.chave}
+                        dataKey={s.chave}
+                        name={s.nome}
+                        type="linear"
+                        stroke={s.cor}
+                        strokeWidth={2}
+                        fill={s.cor}
+                        fillOpacity={0.14}
+                        dot={pontoDe(s)}
+                        activeDot={{ r: 4, fill: s.cor, stroke: '#fff' }}
+                        isAnimationActive={false}
+                      >
+                        {rotulos && <LabelList dataKey={s.chave} content={rotuloLinha(s)} />}
+                      </Area>
+                    )
+                  return (
+                    <Line
+                      key={s.chave}
+                      yAxisId={s.eixo === 'dir' ? 'dir' : 0}
+                      dataKey={s.chave}
+                      name={s.nome}
+                      type="linear"
+                      stroke={s.cor}
+                      strokeWidth={2}
+                      strokeDasharray={s.tracejada ? '5 4' : undefined}
+                      dot={pontoDe(s)}
+                      activeDot={{ r: 4, fill: s.cor, stroke: '#fff' }}
+                      isAnimationActive={false}
+                    >
+                      {rotulos && <LabelList dataKey={s.chave} content={rotuloLinha(s)} />}
+                    </Line>
+                  )
+                })}
+              </ComposedChart>
+            </div>
+          </div>
         )}
       </div>
       {ativo !== null && linhas[ativo] && (

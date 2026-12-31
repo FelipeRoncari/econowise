@@ -26,6 +26,7 @@ Regras de design e conteúdo: seguir os componentes que já existem em `src/comp
 - Custo essencial = orçado das subcategorias com `custo_essencial = sim`; sem orçamento, média dos 3 últimos meses fechados.
 - Carteira: rentabilidade pelos retornos diários, comparada à taxa de referência. Imposto no resgate só no Brasil, pela idade de cada aplicação.
 - Pedidos ("Nova Meta", "Copiar Sugestão"...) só montam um texto: o dashboard não grava nada. Escolhas dos simuladores ficam no navegador (`src/lib/preferencias.ts`).
+- Muitos períodos (um ano por dia): gráfico e tabela desenham só o que está à vista e uma folga (`src/lib/janela.ts`). Desenhar tudo travava a página por segundos.
 - Projeção do fim do mês = gasto até a última data + variáveis/dia × dias restantes + recorrentes ainda não lançadas.
 - Sem orçamento cadastrado: "Mês Atual e Média por Categoria" compara com a média dos 3 meses fechados anteriores.
 - Aviso em Despesas quando a última compra de fatura importada é anterior à última data do extrato.

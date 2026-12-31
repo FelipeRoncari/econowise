@@ -1,7 +1,8 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { SIMBOLO, formatarPct, formatarVariacao, formatarValorInteiro } from '@/lib/formato'
 import { t } from '@/lib/idioma'
+import { janela } from '@/lib/janela'
 
 export type LinhaTabela = {
   id: string
@@ -70,31 +71,108 @@ export function ControlesTabela({
   )
 }
 
-/** Abre a tabela no período mais recente. Com rolagem, as colunas têm a mesma largura e cabem inteiras: nenhuma aparece cortada. */
-function useColunasInteiras(colunas: number, partes: number, conteudo: string) {
+/** Até aqui, a tabela desenha todas as colunas. Acima (um ano por dia tem 365), só as que estão à vista e uma folga. */
+const TODAS = 60
+/** Colunas do primeiro desenho, só para medir: na largura mínima (84 px), passam um pouco da tela. */
+const paraMedir = () => Math.ceil((globalThis.innerWidth || 1440) / 84) + 4
+
+/** O pedaço desenhado, [de, ate) em períodos. `px`: largura de cada um, 0 enquanto não mediu. `cabem`: quantos aparecem por vez. */
+type Trecho = { total: number; de: number; ate: number; px: number; cabem: number }
+
+/**
+ * Abre a tabela no período mais recente. Com rolagem, as colunas têm a mesma largura e cabem inteiras: nenhuma aparece cortada.
+ * Com colunas demais, o que fica fora de `de` e `ate` vira um vão do mesmo tamanho em cada ponta, e a rolagem continua igual.
+ */
+function useColunasInteiras(total: number, partes: number, conteudo: string) {
   const ref = useRef<HTMLDivElement>(null)
+  const muitas = total * partes > TODAS
+  const [guardado, setTrecho] = useState<Trecho>({ total: 0, de: 0, ate: 0, px: 0, cabem: 1 })
+  // mudou o agrupamento: recomeça pelo fim, que é onde a tabela abre
+  const trecho = useMemo<Trecho>(
+    () => (muitas && guardado.total === total ? guardado : { total, de: muitas ? Math.max(0, total - Math.ceil(paraMedir() / partes)) : 0, ate: total, px: 0, cabem: 1 }),
+    [muitas, guardado, total, partes],
+  )
+  const agora = useRef(trecho)
+  const maior = useRef(0) // a coluna mais larga já vista com este conteúdo
+  const rolarPara = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    agora.current = trecho
+  })
+
+  /** Largura de cada coluna do cabeçalho, fora os vãos. */
+  const larguras = (el: HTMLElement) => [...el.querySelectorAll('thead tr:first-child > :not(.vao)')].map((c) => ({ fixa: c.matches('.c0, .tot'), px: c.getBoundingClientRect().width }))
+
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    maior.current = 0
     const ajustar = () => {
       const [antes, noFim] = [el.scrollLeft, el.scrollLeft + el.clientWidth >= el.scrollWidth - 2]
       el.style.removeProperty('--coluna')
-      if (el.scrollWidth <= el.clientWidth) return
-      const larguras = [...el.querySelectorAll('thead tr:first-child > *')].map((c) => ({ fixa: c.matches('.c0, .tot'), px: c.getBoundingClientRect().width }))
-      const livre = el.clientWidth - larguras.reduce((s, c) => (c.fixa ? s + c.px : s), 0)
-      const cabem = Math.floor(livre / Math.max(1, ...larguras.filter((c) => !c.fixa).map((c) => c.px)))
+      if (!muitas && el.scrollWidth <= el.clientWidth) return
+      const ls = larguras(el)
+      const livre = el.clientWidth - ls.reduce((s, c) => (c.fixa ? s + c.px : s), 0)
+      maior.current = Math.max(1, maior.current, ...ls.filter((c) => !c.fixa).map((c) => c.px))
+      const cabem = Math.floor(livre / maior.current)
       if (cabem > 0) el.style.setProperty('--coluna', `${livre / cabem / partes}px`)
-      el.scrollLeft = noFim ? el.scrollWidth : antes // medir encolhe a tabela por um instante e perde a posição
+      if (!muitas) {
+        el.scrollLeft = noFim ? el.scrollWidth : antes // medir encolhe a tabela por um instante e perde a posição
+        return
+      }
+      const px = cabem > 0 ? livre / cabem : maior.current
+      const primeiro = noFim || !agora.current.px ? total - Math.max(1, cabem) : antes / agora.current.px
+      const [de, ate] = janela(total, Math.max(1, cabem), primeiro)
+      rolarPara.current = primeiro * px
+      setTrecho({ total, de, ate, px, cabem: Math.max(1, cabem) })
     }
     ajustar()
-    const ro = new ResizeObserver(ajustar)
+    let largura = el.clientWidth
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === largura) return // o primeiro aviso vem sempre, e medir de novo custa caro
+      largura = el.clientWidth
+      ajustar()
+    })
     ro.observe(el)
     return () => ro.disconnect()
-  }, [colunas, partes, conteudo])
+  }, [total, partes, conteudo, muitas])
+
+  // depois de desenhar outro pedaço: volta para a posição certa e, se entrou coluna mais larga, alarga todas
   useLayoutEffect(() => {
-    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth
-  }, [colunas])
-  return ref
+    const el = ref.current
+    if (!el || !trecho.px) return
+    const maisLarga = Math.max(...larguras(el).filter((c) => !c.fixa).map((c) => c.px))
+    if (maisLarga > trecho.px + 0.5) {
+      const livre = trecho.px * trecho.cabem
+      maior.current = maisLarga
+      const cabem = Math.max(1, Math.floor(livre / maisLarga))
+      const px = Math.max(maisLarga, livre / cabem)
+      const primeiro = (rolarPara.current ?? el.scrollLeft) / trecho.px
+      el.style.setProperty('--coluna', `${px / partes}px`)
+      rolarPara.current = primeiro * px
+      const [de, ate] = janela(total, cabem, primeiro)
+      setTrecho({ total, de, ate, px, cabem })
+    } else if (rolarPara.current !== null) {
+      el.scrollLeft = rolarPara.current
+      rolarPara.current = null
+    }
+  }, [trecho, total, partes])
+
+  useLayoutEffect(() => {
+    if (ref.current && !muitas) ref.current.scrollLeft = ref.current.scrollWidth
+  }, [total, muitas])
+
+  const aoRolar = () => {
+    const el = ref.current
+    if (!el || !trecho.px || rolarPara.current !== null) return
+    const [de, ate] = janela(total, trecho.cabem, el.scrollLeft / trecho.px)
+    if (de !== trecho.de || ate !== trecho.ate) setTrecho({ ...trecho, de, ate })
+  }
+  /** Célula vazia no lugar das colunas que não foram desenhadas. */
+  const vao = (lado: 'antes' | 'depois', Celula: 'th' | 'td', linhas?: number) => {
+    const n = lado === 'antes' ? trecho.de : total - trecho.ate
+    return n > 0 && <Celula key={lado} className="vao" aria-hidden rowSpan={linhas} style={{ minWidth: n * trecho.px }} />
+  }
+  return { rolagem: { ref, onScroll: muitas ? aoRolar : undefined }, de: trecho.de, ate: trecho.ate, vao }
 }
 
 /** Tabela com uma coluna por período e Total fixo à direita. Grupos expandem os filhos. */
@@ -119,7 +197,7 @@ export function TabelaPeriodos({
 }) {
   const [abertos, setAbertos] = useState<Record<string, boolean>>({})
   const aberto = (id: string) => abertos[id] ?? expandidoTodos
-  const rolagem = useColunasInteiras(colunas.length, 1, `${variacao}${expandidoTodos}${JSON.stringify(abertos)}`)
+  const { rolagem, de, ate, vao } = useColunasInteiras(colunas.length, 1, `${variacao}${expandidoTodos}${JSON.stringify(abertos)}`)
   const linha = (l: LinhaTabela, classe: string, nivel: 0 | 1, extra?: ReactNode) => (
     <tr key={l.id} className={classe}>
       <th className="c0" scope="row">
@@ -129,12 +207,17 @@ export function TabelaPeriodos({
           <span className="truncate">{l.nome}</span>
         </span>
       </th>
-      {l.valores.map((v, i) => (
-        <td key={colunas[i]} className={Math.abs(v) < 0.5 ? 'z' : undefined}>
-          <Valor v={v} />
-          {variacao && (l.notas ? l.notas[i] : <CelulaVariacao atual={v} anterior={i > 0 ? l.valores[i - 1] : undefined} boa={l.boa} />)}
-        </td>
-      ))}
+      {vao('antes', 'td')}
+      {l.valores.slice(de, ate).map((v, j) => {
+        const i = de + j
+        return (
+          <td key={colunas[i]} className={Math.abs(v) < 0.5 ? 'z' : undefined}>
+            <Valor v={v} />
+            {variacao && (l.notas ? l.notas[i] : <CelulaVariacao atual={v} anterior={i > 0 ? l.valores[i - 1] : undefined} boa={l.boa} />)}
+          </td>
+        )
+      })}
+      {vao('depois', 'td')}
       <td className="tot">
         <Valor v={l.total} />
         {variacao && l.notas?.[l.valores.length]}
@@ -142,18 +225,20 @@ export function TabelaPeriodos({
     </tr>
   )
   return (
-    <div ref={rolagem} className="tscroll" style={alturaMax ? { maxHeight: alturaMax } : undefined}>
+    <div {...rolagem} className="tscroll" style={alturaMax ? { maxHeight: alturaMax } : undefined}>
       <table className="dt">
         <thead>
           <tr>
             <th className="c0" scope="col">
               {rotuloPrimeira}
             </th>
-            {colunas.map((c) => (
+            {vao('antes', 'th')}
+            {colunas.slice(de, ate).map((c) => (
               <th key={c} scope="col">
                 {c}
               </th>
             ))}
+            {vao('depois', 'th')}
             <th className="tot" scope="col">
               {rotuloTotal}
             </th>
@@ -198,7 +283,7 @@ export function TabelaIndicadores({ colunas, linhas, totalizador, rotuloPrimeira
   const [abertos, setAbertos] = useState<Record<string, boolean>>({})
   const aberto = (id: string) => abertos[id] ?? expandido
   const partes = subcolunas?.length ?? 1
-  const rolagem = useColunasInteiras(colunas.length, partes, `${expandido}${JSON.stringify(abertos)}`)
+  const { rolagem, de, ate, vao } = useColunasInteiras(colunas.length, partes, `${expandido}${JSON.stringify(abertos)}`)
   const linha = (l: LinhaIndicador, classe: string) => (
     <tr key={l.id} className={classe}>
       <th className="c0" scope="row">
@@ -211,25 +296,29 @@ export function TabelaIndicadores({ colunas, linhas, totalizador, rotuloPrimeira
           {l.etiqueta}
         </span>
       </th>
-      {l.celulas.map((c, i) => (
-        <td key={i}>{c}</td>
+      {vao('antes', 'td')}
+      {l.celulas.slice(de * partes, ate * partes).map((c, i) => (
+        <td key={de * partes + i}>{c}</td>
       ))}
+      {vao('depois', 'td')}
       {rotuloTotal !== undefined && <td className="tot">{l.total}</td>}
     </tr>
   )
   return (
-    <div ref={rolagem} className="tscroll" style={alturaMax ? { maxHeight: alturaMax } : undefined}>
+    <div {...rolagem} className="tscroll" style={alturaMax ? { maxHeight: alturaMax } : undefined}>
       <table className="dt">
         <thead>
           <tr>
             <th className="c0" scope="col" rowSpan={subcolunas ? 2 : undefined}>
               {rotuloPrimeira}
             </th>
-            {colunas.map((c) => (
+            {vao('antes', 'th', subcolunas ? 2 : undefined)}
+            {colunas.slice(de, ate).map((c) => (
               <th key={c} scope={subcolunas ? 'colgroup' : 'col'} colSpan={partes} style={subcolunas ? { textAlign: 'center' } : undefined}>
                 {c}
               </th>
             ))}
+            {vao('depois', 'th', subcolunas ? 2 : undefined)}
             {rotuloTotal !== undefined && (
               <th className="tot" scope="col" rowSpan={subcolunas ? 2 : undefined}>
                 {rotuloTotal}
@@ -238,7 +327,7 @@ export function TabelaIndicadores({ colunas, linhas, totalizador, rotuloPrimeira
           </tr>
           {subcolunas && (
             <tr>
-              {colunas.flatMap((c) =>
+              {colunas.slice(de, ate).flatMap((c) =>
                 subcolunas.map((s) => (
                   <th key={`${c}|${s}`} scope="col" style={{ top: 39, fontWeight: 500 }}>
                     {s}

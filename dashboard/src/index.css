@@ -361,6 +361,10 @@ select:focus-visible {
 .dt tr.bal .tot {
   border-left-color: #374151;
 }
+/* no lugar das colunas fora da tela: a largura vem da tabela */
+.dt .vao {
+  padding: 0;
+}
 .dt td.z {
   color: #94a3b8;
   font-weight: 400;
